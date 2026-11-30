@@ -2,15 +2,15 @@
 
 담양의 가상 딸기 농장을 예로 들어 영농일지를 쓰고, 피해를 기록하고, 농자재 지출과 보험 계산 예시를 살펴보는 웹앱입니다. 실제 농가 정보나 원본 사진 대신 시연용 자료를 사용해 주세요.
 
-## 공개 시연과 검토 중인 코드
+## 공개 시연과 소스 코드
 
 | 구분 | 어디서 볼 수 있나요? |
 | --- | --- |
-| 현재 공개 시연 | [일반판](https://nongsacheobang.github.io/nongsa-cheobang-demo/damyang/v21/index.html) / [체험판](https://nongsacheobang.github.io/nongsa-cheobang-demo/damyang/v21/index.html?trial=1). 2026년 11월 30일 확인 기준 [11월 28일 배포본](https://github.com/nongsacheobang/nongsa-cheobang-demo/commit/8518a5d82944e29d03bce8d305d6076be608d130)입니다. |
-| 11월 30일 검토본 | 이 브랜치의 [담양 v21 소스](./damyang/v21/). 아래 기능이 들어 있지만 공개 시연 주소에는 아직 배포하지 않았습니다. |
+| 현재 공개 시연 | [일반판](https://nongsacheobang.github.io/nongsa-cheobang-demo/damyang/v21/index.html) / [체험판](https://nongsacheobang.github.io/nongsa-cheobang-demo/damyang/v21/index.html?trial=1). [GitHub Pages 배포 이력](https://github.com/nongsacheobang/nongsa-cheobang-demo/actions)에서 최신 공개 버전을 확인할 수 있습니다. |
+| 2026년 11월 30일 변경 | [담양 v21 소스](./damyang/v21/)와 [변경 내역 PR #6](https://github.com/nongsacheobang/nongsa-cheobang-demo/pull/6). 아래에 새 기능과 확인된 제한을 함께 적었습니다. |
 | 기존 루트 앱 | [루트 시연](https://nongsacheobang.github.io/nongsa-cheobang-demo/)과 [기존 버전의 실행법 및 변경 이력](https://github.com/nongsacheobang/nongsa-cheobang-demo/blob/8518a5d82944e29d03bce8d305d6076be608d130/README.md). 루트 앱과 담양 v15, v18 코드는 이번 변경에 포함하지 않았습니다. |
 
-## 담양 v21 검토본에서 해볼 수 있는 일
+## 담양 v21에서 해볼 수 있는 일
 
 - **농장 일지와 피해 기록:** 피해 기록에서 ‘농축협 접수 기록 적기’를 누르고 접수처를 입력합니다. 입력만 해서는 일지에 기록이 생기지 않습니다. 폼 끝의 ‘기록 저장’을 직접 눌러야 저장됩니다. 농축협에 사고를 접수하는 기능은 아닙니다.
 - **현장 모드와 소식:** 현장 모드를 끄면 스위치도 꺼집니다. 보험 소식 상세에서는 예시 마감일과 게시일을 따로 확인할 수 있습니다.
@@ -18,23 +18,23 @@
 - **농자재 쇼핑(체험판):** ‘구매 내역’에서 이번 달, 월별, 연도별 지출을 보고 올해 내역을 엑셀에서 열 수 있는 CSV(UTF-8 BOM, 8열)로 받습니다. 지난 주문도 가상 자료이며 실제 결제나 배송은 없습니다.
 - **보험 참고 자료(체험판):** 보험 결과에서 ‘손해평가 참고 자료(농가 작성)’를 열어 HTML로 저장하거나 인쇄 메뉴에서 PDF로 저장할 수 있습니다. 기본 보험 계산은 **가상 토마토 3동** 사례이며, 선택한 **딸기 2동**의 일지와 사진은 그 사고의 증빙이 아닙니다. 공식 서류가 아니고 보험금을 보장하지 않으며, 농축협이나 보험사에 자동 제출되지 않습니다.
 
-## 검토본을 내 컴퓨터에서 열기
+## 내 컴퓨터에서 실행하기
 
-빌드, 계정, API 키 없이 실행할 수 있습니다. 이 브랜치를 내려받은 뒤 저장소 루트에서 다음 명령으로 정적 서버를 시작하세요.
+빌드, 계정, API 키 없이 실행할 수 있습니다. 공개 저장소를 내려받은 뒤 저장소 루트에서 다음 명령으로 정적 서버를 시작하세요.
 
 ```sh
-git clone --branch release/damyang-v21-trial-261130 --single-branch https://github.com/nongsacheobang/nongsa-cheobang-demo.git
+git clone --branch main --single-branch https://github.com/nongsacheobang/nongsa-cheobang-demo.git
 cd nongsa-cheobang-demo
 python -m http.server 8080 --bind 127.0.0.1
 ```
 
 브라우저에서 [로컬 체험판](http://127.0.0.1:8080/damyang/v21/index.html?trial=1) 또는 [로컬 일반판](http://127.0.0.1:8080/damyang/v21/index.html)을 여세요. 기록은 해당 브라우저에 저장되므로 별도의 시험용 프로필을 권장합니다.
 
-## 배포 전에 확인할 점
+## 알려진 문제와 사용 시 주의할 점
 
-2026년 11월 30일 격리 브라우저에서 360px, 390px, 1440px의 기본 인수시험은 폭마다 13건씩 통과했습니다. 다만 다음 두 문제를 별도 동작 시험에서 확인해 운영 배포를 보류했습니다.
+2026년 11월 30일 격리 브라우저에서 360px, 390px, 1440px의 기본 인수시험은 폭마다 13건씩 통과했습니다. 별도 동작 시험에서는 아래 두 문제가 확인됐으며 11월 30일 공개본의 제한으로 남습니다.
 
 1. **지출 CSV:** 2026년 지난 모의 주문 219건이 월별 주문번호 11개로만 표시됩니다. 금액 합계는 맞지만 엑셀에서 주문번호별로 묶으면 서로 다른 주문이 합쳐집니다.
-2. **보험의 ‘피해 기록’ 링크:** 390px 체험판에서 보험 화면을 끝까지 내리고 링크 가운데를 누르면 피해 기록 대신 구르미 말풍선이 열립니다. 링크 왼쪽은 열립니다.
+2. **보험의 ‘피해 기록’ 링크:** 390px 체험판에서 보험 화면을 끝까지 내리고 링크 가운데를 누르면 피해 기록 대신 구르미 말풍선이 열립니다. 피해 기록을 열려면 링크의 왼쪽을 누르세요.
 
 긴 메모는 편집 중 마지막 줄을 누를 수 있었지만, 스크롤만 할 때는 하단 메뉴가 일부를 가릴 수 있습니다. 실물 iPhone의 Safari와 카카오톡 인앱에서 키보드, 카메라와 앨범 권한, 사진 보존, CSV와 PDF 저장, 구르미 눈 움직임, VoiceOver는 아직 확인하지 않았습니다. 처음 쓰는 참가자의 체험 리허설도 별도로 진행해야 합니다.
