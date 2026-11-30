@@ -333,6 +333,14 @@
     if (el) {el.hidden=!message;el.textContent=message;}
     const need=document.querySelector('#ff-save-need');if(need&&message)need.hidden=true;
   }
+  // 261130 쉬운 메모: 기록 화면 저장(saveDraft)과 현장 쉬운 메모(quickSave)가 같은 형식의 기록을 만들도록 한 곳에 둔다(값은 이전과 같음).
+  function entryRecord(d,target,now,id) {
+    const damage=d.entryType==='damage', pest=d.entryType==='pest';
+    return {id,date:d.entryDate,time:stamp(now).time,houseId:target.id,season:target.season,created:now.toISOString(),entryType:d.entryType,
+      quantity:d.quantity,unit:d.unit,photo:d.photo,data:d.data,photoTitle:d.photoTitle,
+      kind:damage?'damage':'journal',cause:pest?'병해충':damage?d.cause:'',memo:d.memo,office:damage||pest?d.office:'',receiptAt:damage||pest?d.receiptAt:'',fire:damage && d.cause==='화재'?d.fire:'',
+      discoveredAt:damage?d.discoveredAt:'',accidentAt:damage?d.accidentAt:''};
+  }
   function saveDraft(event) {
     event.preventDefault();
     const form=event.currentTarget,d=draft();
@@ -344,11 +352,7 @@
     const now=new Date(), id=crypto.randomUUID?.() || now.getTime()+'-'+Math.random().toString(36).slice(2);
     const target=houses.find(h=>h.id===d.entryHouse);
     if(!target){showError('기록을 남길 동을 선택해 주세요.');return;}
-    const damage=d.entryType==='damage', pest=d.entryType==='pest';
-    const row={id,date:d.entryDate,time:stamp(now).time,houseId:target.id,season:target.season,created:now.toISOString(),entryType:d.entryType,
-      quantity:d.quantity,unit:d.unit,photo:d.photo,data:d.data,photoTitle:d.photoTitle,
-      kind:damage?'damage':'journal',cause:pest?'병해충':damage?d.cause:'',memo:d.memo,office:damage||pest?d.office:'',receiptAt:damage||pest?d.receiptAt:'',fire:damage && d.cause==='화재'?d.fire:'',
-      discoveredAt:damage?d.discoveredAt:'',accidentAt:damage?d.accidentAt:''};
+    const row=entryRecord(d,target,now,id);
     try {localStorage.setItem(scopeKey(target.id)+id,JSON.stringify(row));}
     catch (_) {showError('이 브라우저에 저장하지 못했어요. 입력은 그대로 있어요. 저장 공간을 확인하거나 사진을 빼고 다시 시도해 주세요.');return;}
     form.dataset.saved='true';form.querySelector('#ff-save').disabled=true;
@@ -785,7 +789,8 @@
           const m=host.querySelector('#ff-memo');if(m.value.trim())break;m.value=(seeds.find(x=>x.houseId===active)||seeds[0]).memo;draft().memo=m.value;keepDraft(active,draft());clearResolvedError();m.dispatchEvent(new Event('input',{bubbles:true}));m.focus();break;
         }
         case 'jump-reception':{
-          const box=host.querySelector('#ff-reception');box?.scrollIntoView({block:'start'});box?.querySelector('input')?.focus({preventScroll:true});break;
+          // 261130 RT-001: 접수 칸 전체(일시·접수처)가 위 안내·아래 저장 막대에 가리지 않는 자리로 옮긴 뒤 일시에 포커스
+          const box=host.querySelector('#ff-reception');if(box){box.querySelector('input')?.focus({preventScroll:true});revealField(box,'top');}break;
         }
         case 'filter-all':case 'filter-mine':session('journalFilter',key==='filter-mine'?'mine':'all');refresh(route,'[data-ff-action="'+key+'"]');break;
         case 'prev-month':case 'next-month':{
@@ -854,7 +859,44 @@
   // 261127 구르미 '일지로 남기기'(체험본): 선택한 동의 작성 중 메모에 문장을 채운다. 저장은 농가가 직접 한다.
   function prefillMemo(text){
     if(!trial||typeof text!=='string'||!text.trim())return false;
-    const d=draft();d.memo=d.memo.trim()?d.memo.trim()+' '+text:text;keepDraft(active,d);return true;
+    const d=draft();if(d.memo.includes(text.trim()))return true;   // 261130: 같은 초안을 두 번 눌러도 메모가 겹치지 않게
+    d.memo=d.memo.trim()?d.memo.trim()+' '+text:text;keepDraft(active,d);return true;
+  }
+  // 261130 허간 '쉬운 메모'(현장 모드): 오늘·지금 동·일반 작업으로 기록 한 건을 저장한다. 농가가 '이대로 기록 저장'을 눌렀을 때만 불린다.
+  //  - 기록 형식·저장 키는 기록 화면 저장(saveDraft)과 같다(entryRecord·scopeKey). 작성 중인 기록 화면 초안은 건드리지 않는다.
+  function quickSave(input={}) {
+    const memo=typeof input.memo==='string'?input.memo.trim().slice(0,2000):'';
+    const photo=input.photo==='local'?(FarmPhoto.localImage(input)?'local':''):pictures.some(p=>p.key===input.photo)?input.photo:'';
+    if(!memo&&!photo)return {ok:false,error:'관찰한 내용을 적거나 사진 한 장을 골라 주세요.'};
+    const target=context();
+    if(!target)return {ok:false,error:'기록을 남길 동을 선택해 주세요.'};
+    const now=new Date(), id=crypto.randomUUID?.() || now.getTime()+'-'+Math.random().toString(36).slice(2);
+    const d={memo,cause:'',fire:'',receiptAt:'',office:'',photo,data:photo==='local'?input.data:'',photoTitle:photo==='local'?String(input.photoTitle||'현장 사진'):'',...FarmEntry.defaults(),
+      entryDate:stamp(now).date,entryType:'work',entryHouse:target.id};
+    const row=entryRecord(d,target,now,id);
+    try {localStorage.setItem(scopeKey(target.id)+id,JSON.stringify(row));}
+    catch (_) {return {ok:false,error:'이 브라우저에 저장하지 못했어요. 쓴 내용은 그대로 있어요. 사진을 빼고 다시 시도해 주세요.'};}
+    setDate(row.date);lastSaved=id;lastOpened=id;session('lastSaved',id);session('lastOpened',id);
+    saveChoice({damage:'',plan:false});basis=false;sourceRoute='journal';session('detailBack',sourceRoute);
+    return {ok:true,id,record:row,house:target.house};
+  }
+  // 쉬운 메모 저장 뒤 '일지에서 보기': 방금 쓴 기록을 일지 상세로 연다(뒤로 가기는 일지 목록).
+  function openInJournal(id){
+    const r=getRecord(id);
+    if(!r){go('journal');return false;}
+    setDate(r.date);setRecord(id,'journal');go('detail/'+id);return true;
+  }
+  // 쉬운 메모 '자세히 쓰기': 쓴 메모·사진을 기록 화면 초안에 채워 연다. 저장은 기록 화면에서 농가가 직접 한다.
+  function openRecordWith(input={}){
+    const d=draft(), text=typeof input.memo==='string'?input.memo.trim():'';
+    if(text&&!d.memo.includes(text))d.memo=d.memo.trim()?d.memo.trim()+' '+text:text;
+    if(input.photo==='local'&&FarmPhoto.localImage(input))Object.assign(d,{photo:'local',data:input.data,photoTitle:String(input.photoTitle||'현장 사진')});
+    else if(pictures.some(p=>p.key===input.photo))FarmPhoto.chooseSample(d,input.photo);
+    keepDraft(active,d);
+    damageBack='home';go('record');
+    const m=document.getElementById('ff-memo');
+    if(m){m.focus();try{m.setSelectionRange(m.value.length,m.value.length);}catch(_){}}
+    return true;
   }
   // 261127 허간: 일지 사진 넘김 버튼(체험본). 다음 사진이 있으면 오른쪽, 이전 사진이 있으면 왼쪽만 보인다
   if(window.FarmTrial?.on){
@@ -886,7 +928,33 @@
     new MutationObserver(()=>{requestAnimationFrame(galAll);setTimeout(galAll,300);}).observe(document.documentElement,{childList:true,subtree:true});
     addEventListener('resize',galAll);
   }
-  window.FarmFlow={prefillMemo,view,bind,backTarget,previewBranch,previewAtlas,context,contexts:()=>[...houses],selectContext,
+  // 261130 레드팀 RT-001·RT-002: 입력칸이 위 고정 안내(.ff-alert)·아래 저장 막대·하단 탭·화면 키보드 뒤에 숨지 않게.
+  //  - 가림 영역은 매번 실제 위치로 잰다(화면 높이·현장 모드·체험판 차이를 따로 적지 않는다).
+  //  - 저장은 저장 버튼을 직접 눌렀을 때만 된다. 자동 저장·새 저장소 없음.
+  const formScroller=()=>{const m=document.getElementById('main-area');return m&&m.scrollHeight>m.clientHeight+2&&/(auto|scroll)/.test(getComputedStyle(m).overflowY)?m:document.scrollingElement;};
+  function safeBand(){
+    const vv=window.visualViewport, vh=vv?vv.offsetTop+vv.height:innerHeight;let top=0,bottom=vh;
+    for(const el of document.querySelectorAll('#bar, .ff-screen .ff-alert')){if(!el||el.hidden)continue;const pos=getComputedStyle(el).position;if(!/(fixed|sticky)/.test(pos))continue;const r=el.getBoundingClientRect();if(r.height&&r.top<vh/2&&r.bottom>top)top=r.bottom;}
+    for(const el of document.querySelectorAll('#mobile-nav, #ff-form > .ff-save-bar')){if(!el||el.hidden)continue;const pos=getComputedStyle(el).position;if(!/(fixed|sticky)/.test(pos))continue;const r=el.getBoundingClientRect();if(r.height&&r.top>vh/2&&r.top<bottom)bottom=r.top;}
+    return {top:top+8,bottom:bottom-8};
+  }
+  function revealField(el,prefer){
+    if(!el?.getBoundingClientRect)return;const sc=formScroller(), b=safeBand(), r=el.getBoundingClientRect(), room=b.bottom-b.top;
+    let dy=0;
+    if(prefer==='top'||r.height>room){dy=r.top-b.top;if(prefer!=='top'&&el.tagName==='TEXTAREA'&&el.selectionEnd>=el.value.length)dy=r.bottom-b.bottom;}
+    else if(r.bottom>b.bottom)dy=r.bottom-b.bottom;else if(r.top<b.top)dy=r.top-b.top;
+    if(Math.abs(dy)>1)sc.scrollBy({top:dy,behavior:'instant'});
+  }
+  const editable=el=>el&&el.closest?.('#ff-form')&&(el.tagName==='TEXTAREA'||el.tagName==='SELECT'||(el.tagName==='INPUT'&&!/^(radio|checkbox|button|submit|file|hidden)$/.test(el.type)));
+  let editTimer=0;
+  document.addEventListener('focusin',e=>{if(!editable(e.target))return;clearTimeout(editTimer);document.documentElement.classList.add('ff-editing');requestAnimationFrame(()=>revealField(e.target));});
+  // 저장 버튼을 누르는 동안 막대가 움직이지 않게 조금 늦게 푼다
+  document.addEventListener('focusout',e=>{if(!editable(e.target))return;clearTimeout(editTimer);editTimer=setTimeout(()=>{if(!editable(document.activeElement))document.documentElement.classList.remove('ff-editing');},400);});
+  document.addEventListener('input',e=>{if(e.target?.id==='ff-memo')requestAnimationFrame(()=>revealField(e.target));});
+  window.visualViewport?.addEventListener('resize',()=>{const a=document.activeElement;if(editable(a))requestAnimationFrame(()=>revealField(a));});
+  // 261130 구르미: 말풍선에서 달력에 한 건 추가하면 달력이 그 날짜를 연다(저장된 기록·일정은 바꾸지 않음)
+  const setCalendarDate=v=>{if(isDate(v))setDate(v);};
+  window.FarmFlow={prefillMemo,quickSave,openInJournal,openRecordWith,samplePictures:()=>pictures.map(p=>({...p})),setCalendarDate,view,bind,backTarget,previewBranch,previewAtlas,context,contexts:()=>[...houses],selectContext,
     crops:CROPS,addHouse,setHouseCrop,removeHouse,houseRecordCount:id=>houseRecordKeys(String(id)).length,records,openRecent,readinessLabel,readinessSummary,stamp};
 })();
 

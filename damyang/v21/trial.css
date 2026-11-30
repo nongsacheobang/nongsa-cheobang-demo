@@ -12,18 +12,7 @@
 .utility-page .trial-confirm-actions .trial-danger { border-color: #b25400; color: #8a3f00; font-weight: 700; }
 .ff-screen .ff-cal-legend .ff-cal-plan-legend { display: block; margin-top: .3em; }
 
-/* 261127 효신 11/26 요청 + 허간 요청(체험본): 하단 탭 이름 항상 표시. 올라오는 원·움직임은 빼고,
-   지금 화면 탭은 진한 브랜드 녹색, 나머지는 옅은 회녹색 */
-html.trial:is(.phone-layout, .insurance-in-app) #mobile-nav.farm-tabbar { height: 60px; }
-html.trial:is(.phone-layout, .insurance-in-app) #mobile-nav.farm-tabbar > a { height: 60px; position: relative; color: #8a948e; }
-html.trial:is(.phone-layout, .insurance-in-app) #mobile-nav .nav-bubble,
-html.trial:is(.phone-layout, .insurance-in-app) #mobile-nav a[aria-current=page]::before { display: none !important; content: none; }
-html.trial:is(.phone-layout, .insurance-in-app) #mobile-nav a .n-icon,
-html.trial:is(.phone-layout, .insurance-in-app) #mobile-nav a[aria-current=page] .n-icon { transform: translateY(-9px); background: transparent; color: inherit; transition: none; animation: none; }
-html.trial:is(.phone-layout, .insurance-in-app) #mobile-nav .n-label,
-html.trial:is(.phone-layout, .insurance-in-app) #mobile-nav a[aria-current=page] .n-label { position: absolute; left: 0; right: 0; transform: none; top: auto; bottom: 5px; width: auto; height: auto; clip: auto; overflow: visible; text-align: center; font-size: .6875rem; font-weight: 500; color: inherit; animation: none; }
-html.trial:is(.phone-layout, .insurance-in-app) #mobile-nav.farm-tabbar > a[aria-current=page] { color: #2f5a3e; }
-html.trial:is(.phone-layout, .insurance-in-app) #mobile-nav a[aria-current=page] .n-label { font-weight: 700; }
+/* 261127 효신 11/26 요청 + 허간 요청: 하단 탭 이름 항상 표시·원형 없음 — 261130부터 일반판·체험판 공통으로 farm-nav.css 한 곳에서 정한다. */
 html.trial.phone-layout #main-area::after, html.trial.insurance-in-app .insurance-viewport::after { height: calc(116px + env(safe-area-inset-bottom, 0px)); }
 html.trial.phone-layout #ff-form > .ff-save-bar { bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
 /* 홈 머리의 보험 소식 줄: 특보(주황)와 구분해 초록 계열 */
@@ -748,3 +737,124 @@ html.trial .bn-article .bn-origin { width: 100%; margin-top: 16px; border: 0; cu
 
 /* 261128 허간(IMG_7257): 체험판도 폼 화면만 맨 아래 여백을 줄인다(farm-nav.css와 같은 값, 체험판 규칙보다 우선) */
 html.trial.phone-layout #main-area:has(#ff-form)::after { height: calc(72px + env(safe-area-inset-bottom, 0px)); }
+
+/* 261130 PRD 1 구르미 확장: 머리줄 화면 칩 · '먼저 챙길 것' 띠 · 주 행동 1개 + 접힌 나머지 · '?' 근거 */
+.sc-bubble-pop .sc-kicker { flex-wrap: wrap; row-gap: 4px; }
+.sc-screen { display: inline-flex; align-items: center; gap: 5px; padding: 1px 8px; border-radius: 999px; background: #eaf2ec; color: #2f5a3e; font-size: .6875rem; font-weight: 700; line-height: 1.6; white-space: nowrap; }
+.sc-screen i { flex: none; width: 6px; height: 6px; border-radius: 50%; background: #4d6e59; }
+.sc-first { margin: 0; padding: 8px 12px 6px; border: 1px solid #f0dca8; border-radius: 12px; background: #fff8e6; }
+.sc-first-title { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0; color: #6a4a00; font-size: .8125rem; font-weight: 800; }
+.sc-first-title a { display: inline-flex; align-items: center; min-height: 32px; color: #6a4a00; font-size: .75rem; font-weight: 700; text-decoration: none; }
+.sc-first ul { list-style: none; margin: 2px 0 0; padding: 0; }
+.sc-first li + li { border-top: 1px solid #f2e3bd; }
+.sc-first li a { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 4px 0; color: #2a1d00; text-decoration: none; }
+.sc-first li b { flex: none; padding: 2px 7px; border-radius: 6px; background: #f3e6c4; color: #5a4100; font-size: .6875rem; font-weight: 800; }
+.sc-first li.is-warn b { background: #ffc53d; color: #2a1d00; }
+.sc-first li span { flex: 1; min-width: 0; font-size: .875rem; font-weight: 700; line-height: 1.35; word-break: keep-all; overflow-wrap: anywhere; }
+.sc-first li small { display: block; margin-top: 1px; color: #6b5a33; font-size: .75rem; font-weight: 500; }
+.sc-first li i { flex: none; color: #8a7a55; font-style: normal; font-weight: 700; }
+.sc-first a:focus-visible { outline: 3px solid #4d6e59; outline-offset: 2px; border-radius: 6px; }
+.sc-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; margin-top: -2px; }
+.sc-more { order: 1; flex: 1 1 auto; min-width: 0; }
+.sc-more[open] { flex-basis: 100%; }
+.sc-more summary { display: inline-flex; align-items: center; min-height: 40px; color: #2f5a3e; font-size: .8125rem; font-weight: 800; cursor: pointer; list-style: none; }
+.sc-more summary::-webkit-details-marker { display: none; }
+.sc-more summary::after { content: ''; width: 7px; height: 7px; margin: 0 0 3px 8px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg); }
+.sc-more[open] summary::after { margin: 3px 0 0 8px; transform: rotate(225deg); }
+.sc-more summary:focus-visible { outline: 3px solid #4d6e59; outline-offset: 2px; border-radius: 6px; }
+.sc-more-list { display: grid; gap: 6px; margin: 2px 0 6px; }
+.sc-alt { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 48px; padding: 8px 12px; border: 1px solid #cfdcd3; border-radius: 12px; background: #fff; color: #2f3a33; font: inherit; text-align: left; text-decoration: none; cursor: pointer; }
+.sc-alt span { flex: 1; min-width: 0; display: grid; gap: 1px; }
+.sc-alt b { color: #2f5a3e; font-size: .875rem; font-weight: 800; line-height: 1.35; word-break: keep-all; }
+.sc-alt small { overflow: hidden; color: #687069; font-size: .75rem; white-space: nowrap; text-overflow: ellipsis; }
+.sc-alt i { flex: none; color: #8a948e; font-style: normal; }
+.sc-alt:focus-visible { outline: 3px solid #4d6e59; outline-offset: 2px; }
+.sc-alt:disabled, .sc-next:disabled { opacity: .6; cursor: default; }
+.sc-why-all { order: 2; display: inline-flex; align-items: center; gap: 4px; min-height: 40px; margin-left: auto; padding: 0 2px; border: 0; background: none; color: #5d6861; font: inherit; font-size: .8125rem; font-weight: 700; cursor: pointer; }
+.sc-why-all svg { width: 18px; height: 18px; }
+.sc-why-all:focus-visible { outline: 3px solid #4d6e59; outline-offset: 2px; border-radius: 6px; }
+.sc-line small { overflow-wrap: anywhere; }
+
+/* 261130 허간 '구르미 제안 화면 더 UI 개선': 머리(얼굴 + 제목 한 덩어리, 위에 작은 회색 '구르미 · 화면 읽는 중') ·
+   카드·태그칩 대신 점 + 구분선 목록(글 2줄 허용, 메타 한 줄) · 보조는 '다른 제안 N개' 글자 링크 · 주 행동 1개는 맨 아래 전체 폭.
+   50~70대 농가: 본문 15~16px, 누르는 곳 44~48px, 대비 4.5:1 이상. 말풍선은 화면 높이 70%까지(넘치면 안에서 스크롤, 주 행동은 아래에 붙음) */
+.sc-bubble-pop .sc-brief { gap: 0; padding: 14px 16px; }
+.sc-bubble-pop .sc-head { grid-template-columns: 40px 1fr 48px; gap: 0 12px; align-items: center; margin: 0 0 12px; }
+.sc-bubble-pop .sc-head-face { width: 40px; height: 40px; align-self: start; margin-top: 2px; }
+.sc-bubble-pop .sc-kicker { display: flex; flex-wrap: nowrap; gap: 0; margin: 0; color: #5d6861; font-size: .8125rem; font-weight: 600; line-height: 1.4; white-space: nowrap; }
+.sc-bubble-pop .sc-name { color: #5d6861; font-size: inherit; font-weight: 700; }
+.sc-bubble-pop .sc-kicker .sc-screen, .sc-bubble-pop .sc-kicker .sc-demo { display: inline; margin: 0; padding: 0; border-radius: 0; background: none; color: #5d6861; font-size: inherit; font-weight: 600; line-height: inherit; }
+.sc-bubble-pop .sc-kicker .sc-screen::before, .sc-bubble-pop .sc-kicker .sc-demo::before { content: '·'; margin: 0 5px; }
+.sc-bubble-pop .sc-brief h2 { margin: 2px 0 0; color: #171717; font-size: 1.1875rem; font-weight: 800; line-height: 1.35; letter-spacing: 0; word-break: keep-all; }
+.sc-bubble-pop .sc-h-house { color: #5d6861; font-size: .875rem; font-weight: 600; }
+.sc-bubble-pop .sc-close { width: 48px; height: 48px; margin: -10px -12px 0 0; align-self: start; color: #5d6861; font-size: 1.125rem; }
+/* 목록: 점 + 글 + 메타, 구분선만 */
+.sc-bubble-pop .sc-lines { display: block; margin: 0; border-top: 1px solid #e7ece9; }
+.sc-bubble-pop .sc-line + .sc-line { border-top: 1px solid #eef1ef; }
+.sc-bubble-pop .sc-line > span, .sc-bubble-pop .sc-line > a { display: flex; align-items: flex-start; gap: 12px; min-height: 48px; padding: 12px 0; border-radius: 0; background: none; color: #1d2420; font-size: 1rem; font-weight: 600; line-height: 1.45; text-decoration: none; }
+.sc-bubble-pop .sc-line > span::before, .sc-bubble-pop .sc-line > a::before { content: ''; flex: none; width: 8px; height: 8px; margin-top: 9px; border-radius: 50%; background: #4d6e59; }
+.sc-bubble-pop .sc-line.is-warn > span, .sc-bubble-pop .sc-line.is-warn > a { background: none; }
+.sc-bubble-pop .sc-line.is-warn > span::before, .sc-bubble-pop .sc-line.is-warn > a::before { background: #c25e00; }
+.sc-bubble-pop .sc-line > a:hover { background: none; color: #2f5a3e; }
+.sc-bubble-pop .sc-line > a:focus-visible { outline-offset: 0; border-radius: 6px; }
+.sc-bubble-pop .sc-l { flex: 1; min-width: 0; word-break: keep-all; overflow-wrap: anywhere; }
+.sc-bubble-pop .sc-line b, .sc-bubble-pop .sc-line.is-warn b { margin-right: 6px; padding: 0; border-radius: 0; background: none; color: #5d6861; font-size: .9375rem; font-weight: 700; vertical-align: baseline; }
+.sc-bubble-pop .sc-line small { display: block; margin-top: 2px; color: #5d6861; font-size: .875rem; font-weight: 500; line-height: 1.45; }
+.sc-bubble-pop .sc-go, .sc-bubble-pop .sc-line > a span.sc-go { flex: none; align-self: center; color: #5d6861; font-weight: 700; }
+/* 홈: 먼저 챙길 것(옅은 노랑 칸 안 같은 점 목록) + 오늘 할 일(체크) */
+.sc-bubble-pop .sc-first { margin: 0 0 12px; padding: 2px 12px 2px; border: 0; border-radius: 12px; background: #fff7e3; }
+.sc-bubble-pop .sc-first-title { min-height: 32px; color: #6a4a00; font-size: .8125rem; }
+.sc-bubble-pop .sc-first-title a { min-height: 44px; color: #6a4a00; font-size: .8125rem; }
+.sc-bubble-pop .sc-first ul { margin: 0; }
+.sc-bubble-pop .sc-first li + li { border-top: 1px solid #f0e1bb; }
+.sc-bubble-pop .sc-first li a { align-items: flex-start; gap: 12px; min-height: 48px; padding: 8px 0; color: #1d1600; }
+.sc-bubble-pop .sc-first li a::before { content: ''; flex: none; width: 8px; height: 8px; margin-top: 9px; border-radius: 50%; background: #a06a00; }
+.sc-bubble-pop .sc-first li.is-warn a::before { background: #c25e00; }
+.sc-bubble-pop .sc-first li span { font-size: 1rem; font-weight: 700; line-height: 1.45; }
+.sc-bubble-pop .sc-first li small { margin-top: 2px; color: #5c4b22; font-size: .875rem; line-height: 1.45; }
+.sc-bubble-pop .sc-first li b, .sc-bubble-pop .sc-first li.is-warn b { padding: 0; border-radius: 0; background: none; color: #6a4a00; font-size: inherit; font-weight: 800; }
+.sc-bubble-pop .sc-first li.is-warn b { color: #8a3d00; }
+.sc-bubble-pop .sc-first li i { align-self: center; color: #6b5a33; }
+.sc-bubble-pop .sc-tasks { margin: 0; border-top: 1px solid #e7ece9; }
+.sc-bubble-pop .sc-task { grid-template-columns: 32px 1fr auto; gap: 0 12px; align-items: center; min-height: 48px; padding: 0; border-bottom: 1px solid #eef1ef; }
+.sc-bubble-pop .sc-task:last-child { border-bottom: 0; }
+.sc-bubble-pop .sc-tick, .sc-bubble-pop .sc-tick[aria-pressed="true"] { display: flex; align-items: center; justify-content: flex-start; width: 44px; height: 48px; margin: 0; padding: 0; border: 0; border-radius: 8px; background: none; color: transparent; }
+.sc-bubble-pop .sc-tick::before { inset: 0; }
+.sc-bubble-pop .sc-tick span { display: grid; place-items: center; width: 28px; height: 28px; border: 2px solid #7f968a; border-radius: 50%; background: #fff; color: transparent; font-size: .875rem; font-weight: 800; }
+.sc-bubble-pop .sc-tick[aria-pressed="true"] span { border-color: #3f5747; background: #3f5747; color: #fff; }
+.sc-bubble-pop .sc-task strong { font-size: 1rem; font-weight: 700; line-height: 1.4; word-break: keep-all; }
+.sc-bubble-pop .sc-task.is-done strong { color: #5d6861; }
+.sc-bubble-pop .sc-why, .sc-bubble-pop .sc-task .sc-why { width: 44px; min-height: 44px; color: #5d6861; }
+.sc-bubble-pop .sc-task .sc-link { min-height: 44px; padding: 0 0 0 8px; font-size: .875rem; }
+/* 아래: '다른 제안 N개'(글자 링크) + 작은 회색 'AI 비서 · 시연 규칙', 그 아래 주 행동 1개 */
+.sc-bubble-pop .sc-done { margin: 12px 0 0; font-size: .875rem; }
+.sc-bubble-pop .sc-done a { min-height: 44px; }
+.sc-bubble-pop .sc-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; min-height: 48px; margin: 0; border-top: 1px solid #e7ece9; }
+.sc-bubble-pop .sc-more { order: 0; flex: 1 1 auto; }
+.sc-bubble-pop .sc-more summary { display: inline-flex; justify-content: flex-start; gap: 0; padding: 0; min-height: 48px; color: #2f5a3e; font-size: .9375rem; font-weight: 800; }
+.sc-bubble-pop .sc-foot > .sc-demo { order: 1; margin-left: auto; padding: 0; border-radius: 0; background: none; color: #5d6861; font-size: .75rem; font-weight: 500; white-space: nowrap; }
+.sc-bubble-pop .sc-more[open] + .sc-demo { margin: 0 0 8px auto; }
+.sc-bubble-pop .sc-more-list { display: block; margin: 0 0 4px; }
+.sc-bubble-pop .sc-more-list .sc-lines { border-top: 1px solid #eef1ef; }
+.sc-bubble-pop .sc-alt { gap: 12px; min-height: 48px; padding: 10px 0; border: 0; border-top: 1px solid #eef1ef; border-radius: 0; background: none; }
+.sc-bubble-pop .sc-alt b { color: #2f5a3e; font-size: 1rem; font-weight: 700; line-height: 1.4; }
+.sc-bubble-pop .sc-alt small { overflow: visible; color: #5d6861; font-size: .875rem; line-height: 1.45; white-space: normal; text-overflow: clip; }
+.sc-bubble-pop .sc-alt i { color: #5d6861; }
+.sc-bubble-pop .sc-next { position: sticky; bottom: 0; z-index: 1; min-height: 56px; margin: 4px 0 0; padding: 10px 16px; border-radius: 14px; background: #3f5747; box-shadow: 0 16px 0 0 #fff, 0 -8px 10px 2px rgba(255,255,255,.96); }
+.sc-bubble-pop .sc-next:hover { background: #4d6e59; }
+.sc-bubble-pop .sc-next b { font-size: 1rem; line-height: 1.4; word-break: keep-all; }
+.sc-bubble-pop .sc-next small { overflow: visible; color: rgba(255,255,255,.88); font-size: .8125rem; line-height: 1.4; white-space: normal; text-overflow: clip; word-break: keep-all; }
+.sc-bubble-pop .sc-thinking .sc-head { margin: 0; }
+/* 261130 허간: 소식 글 구르미 말풍선의 요약을 크게 */
+html.trial .sc-summary { margin: 2px 0 12px; padding: 12px 14px; border-radius: 12px; background: #f3f6f4; color: #1f2722; font-size: 1.0625rem; font-weight: 600; line-height: 1.6; word-break: keep-all; overflow-wrap: anywhere; }
+html.trial .sc-summary b { display: block; margin-bottom: 4px; color: #4d6e59; font-size: .8125rem; font-weight: 700; }
+/* 261130 허간: 구르미 기본 눈 — 손가락을 부드럽게 따라보고(transform 이동), 가끔 깜빡인다 */
+html.trial .sc-fab .sc-eyes { transition: transform .18s ease-out; }
+html.trial .sc-fab .sc-eyes > * { transform-box: fill-box; transform-origin: center; animation: sc-blink 5.2s infinite; }
+@keyframes sc-blink { 0%, 93%, 100% { transform: scaleY(1); } 96% { transform: scaleY(.12); } }
+@media (prefers-reduced-motion: reduce) { html.trial .sc-fab .sc-eyes { transition: none; } html.trial .sc-fab .sc-eyes > * { animation: none; } }
+/* 261130 허간: 스크롤할 때 요일띠 배경이 미세하게 떨리던 것 — 흐림(backdrop-filter)이 움직일 때마다 다시 계산되며 가장자리가 흔들림. 흐림을 빼고 조금 더 진한 반투명 바탕만 둔다 */
+html.trial .h23-week { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(12,24,17,.5); }
+/* 261130 허간: 말풍선 꼬리(아래 마름모)가 맨 아래 주 버튼 모서리와 겹치던 것 — 버튼을 말풍선 아래끝에서 띄운다 */
+html.trial .sc-bubble-pop .sc-brief { padding-bottom: 18px; }
+html.trial .sc-bubble-pop .sc-next { bottom: 0; box-shadow: 0 12px 0 8px #fff, 0 -8px 10px 2px rgba(255,255,255,.96); } /* 261130 허간: 조금 더 내리고, 버튼 아래·옆을 흰 바탕으로 막아 뒤 글이 비치지 않게 */

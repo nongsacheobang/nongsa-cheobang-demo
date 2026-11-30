@@ -24,7 +24,6 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
 .mobilebar a,.rail nav a{display:flex;align-items:center;gap:3px;text-decoration:none;color:var(--muted);line-height:1.2}
 .mobilebar a{flex:1;flex-direction:column;justify-content:center;font-size:.78rem;min-height:50px}
 .mobilebar .n-icon{display:grid;place-items:center;width:46px;height:25px;border-radius:20px}
-.mobilebar a[aria-current="page"] .n-icon{background:var(--tint)}
 .mobilebar a[aria-current="page"],.rail a[aria-current="page"]{color:var(--green);font-weight:720}
 .mobilebar .shell-icon{width:19px;height:19px}
 main:focus{outline:0}

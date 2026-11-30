@@ -98,12 +98,15 @@
     const ex = /^x\d+$/.test(e) ? EXPRS[+e.slice(1) % EXPR_COUNT] : null;
     const k = SC_SHAPE[ex ? ex[0] : e] || SC_SHAPE.n, id = 'sc-g' + (++faceSeq), y = k.ey, a = 25, b = 39;
     const small = /mark/.test(cls); // 18~24px 표식은 그림자·하이라이트 빼고 눈을 조금 키움
+    // 검정 눈 + 아래 작은 빛 하나(261130 허간: 위 큰 빛은 너무 반짝여 뺌)
+    const shiny = (x, yy) => `<circle cx="${x}" cy="${yy}" r="4.3" fill="${SC_INK}"/><circle cx="${x - 1.5}" cy="${yy + 1.6}" r=".7" fill="#fff" opacity=".9"/>`;
+    const oval = (x, yy) => `<ellipse cx="${x}" cy="${yy}" rx="2.9" ry="4.3" fill="${SC_INK}"/><circle cx="${x + .9}" cy="${yy - 1.6}" r=".9" fill="#fff"/>`;
     const dot = (x, yy, r) => `<circle cx="${x}" cy="${yy}" r="${r}" fill="${SC_INK}"/>` + (small ? '' : `<circle cx="${x + 1.1}" cy="${yy - 1.2}" r="1.05" fill="#fff"/>`);
     const eyes = ex ? ex[1](a, b, y) : e === 'h'
       ? `<path d="M${a - 3.8} ${y + 1.6}q3.8-5.4 7.6 0M${b - 3.8} ${y + 1.6}q3.8-5.4 7.6 0" fill="none" stroke="${SC_INK}" stroke-width="${small ? 4 : 3.2}" stroke-linecap="round"/>`
       : e === 'w'
         ? dot(a, y + 1, 3) + dot(b, y + 1, 3) + `<path d="M${a - 4.8} ${y - 5.2}L${a + 2.6} ${y - 2.6}M${b + 4.8} ${y - 5.2}L${b - 2.6} ${y - 2.6}" stroke="${SC_INK}" stroke-width="2.7" stroke-linecap="round"/>`
-        : small ? dot(a, y, 4.4) + dot(b, y, 4.4) : E.look(a, y, 0, .4) + E.look(b, y, 0, .4); // 261127 허간: 흰자+눈동자 얼굴을 기본으로
+        : small ? dot(a, y, 4.4) + dot(b, y, 4.4) : `<g class="sc-eyes">${oval(a, y) + oval(b, y)}</g>`; // 261130 허간: 기본 눈 = 세로 타원 + 작은 빛(C안). 손가락·마우스를 따라본다
     return `<svg class="sc-face ${cls}" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="0" y1="8" x2="0" y2="56"><stop offset="0" stop-color="${SC_TOP}"/><stop offset="1" stop-color="${SC_BODY}"/></linearGradient></defs>`
       + (small ? '' : `<ellipse cx="32" cy="58" rx="${k.gnd}" ry="2.2" fill="${SC_LINE}" opacity=".3"/>`)
       + `<g${k.tf}><g fill="${SC_LINE}" stroke="${SC_LINE}" stroke-width="${small ? 4 : 3}" stroke-linejoin="round">${k.s}</g><g fill="url(#${id})">${k.s}</g>`
@@ -137,6 +140,24 @@
     return pick || null;
   }
   const short = (t, n = 18) => { t = String(t || '').replace(/\s+/g, ' ').trim(); return t.length > n ? t.slice(0, n) + '…' : t; };
+  // 261130 PRD 1: 소식 글을 읽는 규칙. 날짜·대상은 글(제목·요약·본문)에 적힌 것만 쓴다. 지어내지 않는다.
+  function newsDeadline(p) {   // 예: '시연 예시 기준 마감일은 11월 27일이에요' → 2026-11-27. 없으면 ''
+    if (!p) return '';
+    const m = [p.summary, ...(p.body || [])].join(' ').match(/마감[^.。]*?(\d{1,2})월\s*(\d{1,2})일/);
+    if (!m) return '';
+    const d = String(p.date).slice(0, 4) + '-' + String(m[1]).padStart(2, '0') + '-' + String(m[2]).padStart(2, '0');
+    return Number.isNaN(Date.parse(d + 'T00:00:00Z')) ? '' : d;
+  }
+  const postText = p => (p?.title || '') + ' ' + (p?.summary || '');
+  function farmMatch(p, ctx) {   // 내 농장(작물·시설·담양)에 해당하는 말이 제목·요약에 있을 때만
+    const t = postText(p), out = [];
+    if (ctx?.crop && t.includes(ctx.crop)) out.push(ctx.crop);
+    if (/하우스|시설/.test(t)) out.push('시설');
+    if (/담양/.test(t)) out.push('담양');
+    return out;
+  }
+  const newsCalId = (p, d) => 'news-' + p.id + '-' + d;
+  const newsCalTitle = p => (p.cat === 'insurance' ? '보험 가입 마감' : '신청 마감') + '(시연 소식)';
 
   // 오늘 할 일 후보(우선순위 순). 각 항목: id, kind, title, why[], expr, memo(일지 초안), link
   function candidates(ctx, rows, today) {
@@ -168,10 +189,11 @@
         memo: '절기 ' + term.name + '에 맞춰 ' + termTask(term.name).replace(/:.*/, '') + '을 했어요.'
       });
     }
-    const due = window.FarmNews?.get?.('n-deadline');
-    if (due && today >= '2026-11-20' && today <= '2026-11-27') out.push({
-      kind: 'deadline', title: '재해보험 마감 확인', sub: '시연 예시 마감 11월 27일', expr: 'n',
-      why: [{k: '소식', v: due.title + ' (' + md(due.date) + ')'}, {k: '주의', v: '실제 마감은 가입할 농축협에서 확인하세요'}], link: '#news/' + due.id
+    // 261130: 마감일은 소식 글에 적힌 날짜만 읽는다(newsDeadline). 글에 없으면 띄우지 않는다. 마감 7일 전부터
+    const due = (window.FarmNews?.list?.('all') || []).map(p => ({p, d: newsDeadline(p)})).find(x => x.d && today <= x.d && gap(today, x.d) <= 7);
+    if (due) out.push({
+      kind: 'deadline', title: due.p.cat === 'insurance' ? '재해보험 마감 확인' : '신청 마감 확인', sub: '시연 예시 마감 ' + md(due.d), expr: 'n',
+      why: [{k: '시연 소식', v: due.p.title + ' (게시 ' + md(due.p.date) + ')'}, {k: '글에 적힌 마감일', v: md(due.d)}, {k: '주의', v: '실제 마감은 가입할 농축협에서 확인하세요'}], link: '#news/' + due.p.id
     });
     return out;
   }
@@ -233,14 +255,17 @@
     }
     const rec = latestFollow(rows, today);
     if (rec) { const d = addDays(rec.date, 3) < today ? addDays(today, 1) : addDays(rec.date, 3); list.push({id: 'follow-' + rec.id + '-' + d, date: d, title: md(rec.date) + ' 기록 다시 보기', why: '내 기록 · ' + short(rec.memo, 30)}); }
-    const due = window.FarmNews?.get?.('n-deadline');
-    if (due && today <= '2026-11-27') list.push({id: 'deadline-2026-11-27', date: '2026-11-27', title: '재해보험 가입 마감(시연)', why: '소식 · ' + due.title});
     const st = read('cal-' + ctx.id) || {};
+    // 261130 PRD 1: 소식 마감일은 소식 화면에서 '달력에 추가'를 직접 누른 것만 달력에 둔다(취소하면 빠짐). 글에 적힌 날짜만
+    for (const p of window.FarmNews?.list?.('all') || []) {
+      const d = newsDeadline(p), id = d && newsCalId(p, d);
+      if (id && st[id] === 'accepted') list.push({id, date: d, title: newsCalTitle(p), why: '시연 소식 · ' + p.title + ' · 글에 적힌 마감일', news: true});
+    }
     return list.filter(p => st[p.id] !== 'off').map(p => ({...p, accepted: st[p.id] === 'accepted'})).sort((a, b) => a.date < b.date ? -1 : 1);
   }
   function decide(ctx, id, action) {
     const st = read('cal-' + ctx.id) || {};
-    if (action === 'undo') delete st[id]; else st[id] = action;
+    if (action === 'undo' || (action === 'off' && /^news-/.test(id))) delete st[id]; else st[id] = action;
     write('cal-' + ctx.id, st);
   }
 
@@ -252,19 +277,26 @@
     const left = list.filter(t => !t.done).length, allDone = list.length && !left;
     const expr = allDone ? 'h' : list.some(t => t.expr === 'w' && !t.done) ? 'w' : 'n';
     // 261127 허간 '텍스트 더 줄이자, 더 직관적으로': 제목은 개수 중심, 동은 작게 뒤에
-    const head = allDone ? '오늘 할 일 다 했어요' : list.length ? `${left === list.length ? '오늘' : '남은'} 할 일 ${left}개` : '오늘은 할 일 없어요';
+    const head0 = allDone ? '오늘 할 일 다 했어요' : list.length ? `${left === list.length ? '오늘' : '남은'} 할 일 ${left}개` : '오늘은 할 일 없어요';
     // 261127 허간 '더 간결하게': 머리줄 + 할 일(체크 | 할 일 | 왜?) + 달력 한 줄. 근거 칩·요약 칸·부제는 뺐고, 내일로·빼기는 '왜?' 시트 안으로.
     const rowsHtml = list.map(t => `<li class="sc-task${t.done ? ' is-done' : ''}" data-sc-task="${esc(t.id)}">
         <button type="button" class="sc-tick" data-sc-act="${t.done ? 'undo' : 'done'}" data-sc-id="${esc(t.id)}" aria-pressed="${t.done}" aria-label="${esc(t.title)}: ${t.done ? '했어요 표시됨, 누르면 되돌리기' : '했어요'}"><span aria-hidden="true">✓</span></button>
         <strong>${esc(t.title)}${t.carried ? '<span class="sc-carry">어제 넘김</span>' : ''}</strong>
         ${t.done && t.memo ? `<button type="button" class="sc-link sc-strong" data-sc-act="note" data-sc-id="${esc(t.id)}">일지로</button>` : why(t)}</li>`).join('');
+    // 261130 PRD 1: 홈 = 먼저 챙길 것 띠 + 오늘 할 일(최대 3개) + 주 행동 1개 + 접힌 나머지 + '?' 근거
+    const firsts = firstItems(ctx, today), carried = list.filter(t => t.carried).length, W = demoWeather();
+    const whyKey = whyOf('screen-home', '홈에서 구르미가 읽은 것', [
+      {k: '오늘 날씨(시연)', v: W.text},
+      ...firsts.map(i => ({k: i.src + ' · ' + i.k, v: i.title + ' (' + (i.dateLabel || md(i.date)) + ')'})),
+      {k: '오늘 할 일', v: list.length ? list.map(t => t.title).join(', ') + (carried ? ` · 어제 넘긴 일 ${carried}개 포함` : '') : '없음'},
+      {k: '기준', v: '특보·병해충·예보는 7일 안 소식, 마감은 글에 적힌 날짜가 14일 안일 때만 보여요. 담기·달력 추가는 직접 눌러야 해요'}
+    ]);
     return `<section class="sc-brief" aria-labelledby="sc-brief-title">
-      <header class="sc-head">${face(expr, 'sc-head-face')}<div class="sc-head-text"><p class="sc-kicker"><span class="sc-name">구르미</span><span class="sc-demo">AI 비서</span></p><h2 id="sc-brief-title" tabindex="-1">${esc(head)}${houseTag(ctx)}</h2></div>
-        <button type="button" class="sc-close" data-sc-sheet-close aria-label="구르미 닫기">✕</button></header>
-      ${alertsRow()}
+      ${head(expr, head0, ctx, 'home')}
+      ${firstBand(firsts)}
       ${list.length ? `<ul class="sc-tasks">${rowsHtml}</ul>` : ''}
       ${doneRow()}
-      ${nextStep(ctx, rows, props)}
+      ${actions(homeActions(ctx, rows, props), whyKey)}
       <p class="sc-status" role="status" aria-live="polite"></p>
     </section>`;
   }
@@ -298,18 +330,18 @@
     return `<div class="sc-shop"><p><b>쇼핑 목록</b>${esc(name(items[0]))}${items.length > 1 ? ` 외 ${items.length - 1}개` : ''}</p><button type="button" class="sc-link sc-strong" data-sc-shop="${esc(items.join(','))}">장바구니에 담기</button></div>`;
   }
   function whySheet(ctx, rows, id) {
-    const t = briefing(ctx, rows).find(x => x.id === id) || candidates(ctx, rows, kst(new Date())).find(x => x.kind === id);
+    const t = WHY.get(id) || (ctx ? briefing(ctx, rows).find(x => x.id === id) || candidates(ctx, rows, kst(new Date())).find(x => x.kind === id) : null);
     if (!t) return;
     let d = document.getElementById('sc-why');
     if (!d) { d = document.createElement('dialog'); d.id = 'sc-why'; d.className = 'sc-sheet'; d.setAttribute('aria-labelledby', 'sc-why-title'); document.body.append(d); }
     d.className = 'sc-sheet sc-why-sheet';
     d.innerHTML = `<span class="sc-grab" aria-hidden="true"></span>
-      <div class="sc-sheet-head">${face(t.expr || 'n', 'sc-sheet-face')}<div><p class="sc-kicker"><span class="sc-name">구르미가 본 자료</span></p><h2 id="sc-why-title" tabindex="-1">${esc(t.title)}</h2></div>
+      <div class="sc-sheet-head">${face(t.expr || 'n', 'sc-sheet-face')}<div><p class="sc-kicker"><span class="sc-name">${t.screen ? '왜 이 제안인지' : '구르미가 본 자료'}</span></p><h2 id="sc-why-title" tabindex="-1">${esc(t.title)}</h2></div>
         <button type="button" class="sc-close" data-sc-close aria-label="닫기">✕</button></div>
-      <dl class="sc-why-list">${t.why.map(w => `<div><dt>${esc(w.k)}</dt><dd>${esc(w.v)}</dd></div>`).join('')}<div><dt>내 농장</dt><dd>${esc(ctx.house)} · ${esc(ctx.crop || '작물 미확인')}의 기록과 오늘 날짜로 골랐어요</dd></div></dl>
-      <p class="sc-note">지금은 미리 정한 규칙과 문장으로 보여 줘요. 참고용이며, 병해충·약량·보험금은 확정하지 않아요.</p>
+      <dl class="sc-why-list">${t.why.map(w => `<div><dt>${esc(w.k)}</dt><dd>${esc(w.v)}</dd></div>`).join('')}${ctx ? `<div><dt>내 농장</dt><dd>${esc(ctx.house)} · ${esc(ctx.crop || '작물 미확인')}의 기록과 오늘 날짜(${md(kst(new Date()))})로 골랐어요</dd></div>` : `<div><dt>오늘 날짜</dt><dd>${md(kst(new Date()))}</dd></div>`}</dl>
+      <p class="sc-note">실제 AI가 아니라 미리 정한 규칙과 시연 데이터(소식·특보·일지·구매 내역)로 보여 줘요. 참고용이며, 병해충·약량·보험금은 확정하지 않아요.</p>
       ${t.link ? `<a class="sc-btn sc-primary sc-wide" href="${esc(t.link)}">관련 소식 보기</a>` : ''}
-      ${t.done ? '' : `<div class="sc-why-links"><button type="button" class="sc-link" data-sc-act="later" data-sc-id="${esc(t.id)}">내일로 미루기</button><span aria-hidden="true">·</span><button type="button" class="sc-link" data-sc-act="off" data-sc-id="${esc(t.id)}">이 추천 빼기</button></div>`}`;
+      ${t.done || t.screen ? '' : `<div class="sc-why-links"><button type="button" class="sc-link" data-sc-act="later" data-sc-id="${esc(t.id)}">내일로 미루기</button><span aria-hidden="true">·</span><button type="button" class="sc-link" data-sc-act="off" data-sc-id="${esc(t.id)}">이 추천 빼기</button></div>`}`;
     d.querySelector('[data-sc-close]').onclick = () => d.close();
     d.querySelector('a')?.addEventListener('click', () => d.close());
     if (!d.dataset.bound) { d.dataset.bound = '1'; d.addEventListener('click', e => { if (e.target === d) d.close(); }); }
@@ -350,63 +382,222 @@
     if (r === 'news') return location.hash.split('/')[1] ? 'article' : 'news';
     return '';   // 기록 쓰기·피해 기록·설정·안내 화면에는 나오지 않는다(저장 버튼과 겹침)
   }
-  const SCREEN_NAME = {home: '홈', journal: '농장 일지', calendar: '달력', shop: '쇼핑', news: '소식', article: '소식', insurance: '보험'};
+  // 261130 PRD 1: 머리줄 화면 칩 이름('농장 일지 읽는 중')
+  const SCREEN_NAME = {home: '홈 화면', journal: '농장 일지', calendar: '일지 달력', shop: '쇼핑', news: '소식', article: '소식 글', insurance: '보험'};
   const app = h => inInsurance() ? '../index.html?trial=1' + h : h;
-  const line = (text, href, tone) => `<li class="sc-line${tone ? ' is-' + tone : ''}">${href ? `<a href="${esc(href)}" data-sc-sheet-close>${text}<span aria-hidden="true">›</span></a>` : `<span>${text}</span>`}</li>`;
-  const go = (label, href, small) => `<a class="sc-next" href="${esc(href)}" data-sc-sheet-close><span><b>${esc(label)}</b>${small ? `<small>${esc(small)}</small>` : ''}</span><i aria-hidden="true">›</i></a>`;
-  // 261127 허간 '텍스트 더 줄이자': 머리줄은 '구르미 · AI 비서' 한 줄. 어느 화면인지는 제목에 넣는다(보는 중 칩은 뺌)
-  function head(expr, title, ctx) {
-    return `<header class="sc-head">${face(expr, 'sc-head-face')}<div class="sc-head-text"><p class="sc-kicker"><span class="sc-name">구르미</span><span class="sc-demo">AI 비서</span></p><h2 id="sc-brief-title" tabindex="-1">${esc(title)}${houseTag(ctx)}</h2></div>
+  const line = (text, href, tone) => `<li class="sc-line${tone ? ' is-' + tone : ''}">${href ? `<a href="${esc(href)}" data-sc-sheet-close><span class="sc-l">${text}</span><span class="sc-go" aria-hidden="true">›</span></a>` : `<span><span class="sc-l">${text}</span></span>`}</li>`;   // 261130 허간 'UI 개선': 카드·태그칩 대신 점 + 글(2줄 허용) + 메타
+  const go = (label, href, small) => ({label, href, small});
+  // 261130 PRD 1: 머리줄 = '구르미 · AI 비서 · 시연 규칙' + 지금 읽고 있는 화면 칩. 제목 뒤 동은 작게
+  function head(expr, title, ctx, sc = screen()) {
+    return `<header class="sc-head">${face(expr, 'sc-head-face')}<div class="sc-head-text"><p class="sc-kicker"><span class="sc-name">구르미</span><span class="sc-screen">${esc(SCREEN_NAME[sc] || '')} 읽는 중</span></p><h2 id="sc-brief-title" tabindex="-1">${esc(title)}${houseTag(ctx)}</h2></div>
         <button type="button" class="sc-close" data-sc-sheet-close aria-label="구르미 닫기">✕</button></header>`;
   }
+  /* ---------- 261130 PRD 1: 화면을 읽고 제안하는 구르미(체험본). 규칙 + 시연 데이터만. 실제 AI·서버·외부 API·푸시 없음.
+     말풍선 = '먼저 챙길 것' 띠 + 화면 칩 + 한 줄 요약 + 주 행동 1개 + 접힌 나머지 + '?' 근거.
+     저장·장바구니 담기·달력 추가는 사용자가 버튼을 눌렀을 때만. 일지 '오늘 한 일 초안'은 기록 화면 메모를 채우는 데까지(저장은 직접). ---------- */
+  // 홈 화면과 같은 시연 날씨(shell.js homeHero의 고정값, ?wx= 미리보기 포함). 실제 기상 연결은 2R
+  function demoWeather() {
+    const cond = ({clear: '맑음', cloudy: '흐림', rain: '비', snow: '눈'})[new URLSearchParams(location.search).get('wx')] || '비 온 뒤 흐림';
+    return {cond, text: cond + ' · 최고 15° 최저 7°'};
+  }
+  const within = (date, today, days) => !!date && date <= today && gap(date, today) <= days;
+  const cut = t => String(t || '').replace(/ 예시.*$|:.*$/, '');
+  // 먼저 챙길 것: 특보·마감·병해충·예보가 있을 때만. 각 항목에 출처 라벨과 날짜
+  function firstItems(ctx, today) {
+    const N = window.FarmNews; if (!N) return [];
+    const out = [], a = N.alert?.(), pe = N.pest?.(), fc = (N.weather?.() || []).find(p => !p.alert);
+    if (a && within(a.date, today, 7)) out.push({k: '특보', id: a.id, title: cut(a.title), src: '시연 특보', date: a.date, warn: true});
+    for (const p of N.list?.('all') || []) { const d = newsDeadline(p); if (d && d >= today && gap(today, d) <= 14) out.push({k: '마감', id: p.id, title: short(p.title, 30), src: '시연 소식', date: d, dateLabel: '마감 ' + md(d)}); }
+    if (pe && within(pe.date, today, 7) && (!ctx?.crop || postText(pe).includes(ctx.crop))) out.push({k: '병해충', id: pe.id, title: cut(pe.title), src: '시연 소식', date: pe.date, warn: true});
+    if (fc && within(fc.date, today, 7)) out.push({k: '예보', id: fc.id, title: cut(fc.title), src: '시연 소식', date: fc.date});
+    return out;
+  }
+  function firstBand(items) {
+    if (!items.length) return '';
+    const show = items.slice(0, 2), more = items.length - show.length;
+    return `<section class="sc-first" aria-label="먼저 챙길 것"><p class="sc-first-title"><span>먼저 챙길 것</span>${more ? `<a href="${esc(app('#news'))}" data-sc-sheet-close>외 ${more}건 ›</a>` : ''}</p><ul>${show.map(i => `<li${i.warn ? ' class="is-warn"' : ''}><a href="${esc(app('#news/' + i.id))}" data-sc-sheet-close><span>${esc(i.title)}<small><b>${esc(i.k)}</b> · ${esc(i.dateLabel || md(i.date))} · ${esc(i.src)}</small></span><i aria-hidden="true">›</i></a></li>`).join('')}</ul></section>`;
+  }
+  // '?' 근거 시트에 넣을 내용(화면별). whySheet가 이 표를 먼저 본다
+  const WHY = new Map();
+  function whyOf(key, title, items, link) { WHY.set(key, {id: key, title, why: items.filter(Boolean), link: link || '', screen: true, expr: 'n'}); return key; }
+  const QMARK = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M9.6 9.4a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1.1.9-1.1 1.6v.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="17" r="1.1" fill="currentColor"/></svg>';
+  // 행동 하나: {label, small, href} 또는 {label, small, attrs}. 맨 앞 하나만 주 버튼, 나머지는 접어 둔다
+  const actBtn = (a, cls) => {
+    const inner = `<span><b>${esc(a.label)}</b>${a.small ? `<small>${esc(a.small)}</small>` : ''}</span><i aria-hidden="true">›</i>`;
+    return a.href ? `<a class="${cls}" href="${esc(a.href)}" data-sc-sheet-close>${inner}</a>` : `<button type="button" class="${cls}" ${a.attrs}>${inner}</button>`;
+  };
+  // 261130 허간 'UI 개선': 줄은 3개까지 보이고 나머지 줄·보조 행동은 '다른 제안 N개'에 접는다. 주 행동 1개는 맨 아래 전체 폭
+  function actions(list, whyKey, extra = []) {
+    const [main, ...rest] = (list || []).filter(Boolean), n = rest.length + extra.length;
+    const more = n ? `<details class="sc-more"><summary>다른 제안 ${n}개</summary><div class="sc-more-list">${extra.length ? `<ul class="sc-lines">${extra.join('')}</ul>` : ''}${rest.map(a => actBtn(a, 'sc-alt')).join('')}</div></details>` : '';
+    // 261130 허간: 말풍선 아래 '왜 이 제안?' 삭제. 'AI 비서 · 시연 규칙'은 접기 줄 오른쪽에 작은 회색 글자로
+    return `<div class="sc-foot">${more}<span class="sc-demo">AI 비서 · 시연 규칙</span></div>` + (main ? actBtn(main, 'sc-next') : '');
+  }
+  const shopAct = (ids, label, small) => ids.length ? {label, small, attrs: `data-sc-shop="${esc(ids.join(','))}"`} : null;
+  const namesOf = ids => { const S = window.FarmShop; return ids.length ? S.products[ids[0]].name + (ids.length > 1 ? ` 외 ${ids.length - 1}개` : '') : ''; };
+  // 일지 '오늘 한 일 초안': 오늘 체크한 할 일 문장 + 시연 날씨. 메모 칸에 채우기만 하고 저장은 농가가 직접
+  function journalDraft(done) {
+    const W = demoWeather();
+    return `오늘 날씨: ${W.cond}(시연 날씨).` + (done.length ? ' ' + done.map(t => t.memo.trim()).join(' ') : ' 오늘 한 일: ');
+  }
+  function homeActions(ctx, rows, props) {
+    const {items} = shopList(ctx, rows), done = briefing(ctx, rows).filter(t => t.done && t.memo);
+    return [
+      shopAct(items, `자재 ${items.length}개 장바구니에 담기`, namesOf(items) + ' · 결제는 직접'),
+      props.length ? {label: `4주 할 일 ${props.length}건 달력에 추가`, small: '절기·지난 기록 기준', attrs: 'data-sc-cal="all"'} : null,
+      done.length ? {label: '오늘 한 일 초안 채우기', small: `체크한 할 일 ${done.length}개·날씨로 · 저장은 직접`, attrs: `data-sc-note="${esc(journalDraft(done))}"`} : null
+    ];
+  }
+  // 쇼핑: 모의 주문(+ 시연 예시 지난 주문)의 달별 지출과 지난달·지난해 이맘때 산 것
+  function shopRead(today) {
+    const S = window.FarmShop; let orders = [];
+    try { orders = S.spendOrders ? S.spendOrders('farm') : S.orders('farm'); } catch {}
+    const mon = s => kst(new Date(s)).slice(0, 7), ym = today.slice(0, 7);
+    const prevM = addDays(ym + '-01', -1).slice(0, 7), lastY = (Number(ym.slice(0, 4)) - 1) + ym.slice(4);
+    const inMonth = k => orders.filter(o => mon(o.createdAt) === k);
+    const now = inMonth(ym), sum = now.reduce((n, o) => n + o.total, 0);
+    let big = null; for (const o of now) for (const r of o.items) if (!big || r.unitPrice * r.qty > big.unitPrice * big.qty) big = r;
+    const idsOf = list => [...new Set(list.flatMap(o => o.items.map(r => r.product)))].filter(id => S.products[id]).slice(0, 3);
+    const pm = inMonth(prevM), ly = inMonth(lastY);
+    return {sum, count: now.length, big, prev: {ids: idsOf(pm), demo: pm.some(o => o.demo), key: prevM}, lastYear: {ids: idsOf(ly), demo: ly.some(o => o.demo), key: lastY}};
+  }
+  // 보험: 화면에 보이는 동·정식일과 이 기기의 피해 기록에서 빈 칸만 찾는다. 준비도 점수는 바꾸지 않는다
+  function insuranceRead() {
+    const houseTxt = document.getElementById('season-house')?.textContent || '';
+    const house = (houseTxt.match(/(\d)\s*동/) || [])[1] || '';
+    const plantTxt = (document.getElementById('plant-label')?.textContent || '').trim();
+    const rows = [], pre = window.FarmTrial.ns + 'flow-records-' + house + '-unconfirmed/';
+    try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (!k?.startsWith(pre)) continue; try { const r = JSON.parse(localStorage.getItem(k)); if (r?.houseId === house && typeof r.date === 'string') rows.push(r); } catch {} } } catch {}
+    rows.sort((a, b) => ((b.date || '') + (b.time || '')).localeCompare((a.date || '') + (a.time || '')));
+    const dmg = rows.find(r => r.kind === 'damage' || r.entryType === 'damage');
+    const farm = (h, hash) => '../index.html?trial=1' + (h ? '&house=' + h : '') + hash;
+    const miss = [];
+    if (!/^\d{4}\.\d{2}\.\d{2}$/.test(plantTxt)) miss.push({k: '정식일', label: '정식일 입력하기', small: '작기 일정 · 보험 계산 기준', href: 'index.html?trial=1&house=' + house + '&panel=dates'});
+    if (!dmg) miss.push({k: '피해 기록', label: '피해 기록하기', small: '원인·시각·사진을 한 번에', href: farm(house, '#damage')});
+    else {
+      const open = {href: '../index.html?trial=1#detail/' + encodeURIComponent(dmg.id), small: md(dmg.date) + ' 피해 기록 열기'};
+      if (!dmg.cause) miss.push({k: '피해 원인', label: '피해 원인 채우기', ...open});
+      if (!dmg.discoveredAt && !dmg.accidentAt) miss.push({k: '피해 시각', label: '피해 시각 채우기', ...open});
+      if (!dmg.photo && !(dmg.photos || []).length) miss.push({k: '사진', label: '피해 사진 남기기', ...open});
+      if (!dmg.receiptAt) miss.push({k: '농축협 접수 일시', label: '접수 일시 적기', ...open});
+    }
+    return {house, houseTxt, plantTxt, dmg, miss};
+  }
+
   function screenCard() {
     const sc = screen(), today = kst(new Date()), F = window.FarmFlow, ctx = F?.context(), rows = F?.records() || [];
-    const wrap = (h, body, next) => `<section class="sc-brief" aria-labelledby="sc-brief-title">${h}${body ? `<ul class="sc-lines">${body}</ul>` : ''}${doneRow()}${next || ''}<p class="sc-status" role="status" aria-live="polite"></p></section>`;
-    const N = window.FarmNews;
+    const wrap = (h, band, body, acts) => { const ls = String(body || '').split(/(?<=<\/li>)/).filter(x => x.trim()), shown = ls.slice(0, 3);
+      return `<section class="sc-brief" aria-labelledby="sc-brief-title">${h}${band || ''}${shown.length ? `<ul class="sc-lines">${shown.join('')}</ul>` : ''}${doneRow()}${acts ? actions(acts, '', ls.slice(3)) : ''}<p class="sc-status" role="status" aria-live="polite"></p></section>`; };
+    const N = window.FarmNews, firsts = firstItems(ctx, today), band = '', W = demoWeather(); // 261130 허간: '먼저 챙길 것' 띠는 홈 말풍선에만
+    const bandWhy = firsts.map(i => ({k: i.src + ' · ' + i.k, v: i.title + ' (' + (i.dateLabel || md(i.date)) + ')'}));
     if (sc === 'insurance') {
-      const done = !!window.FacilityCheck?.done?.();
-      return wrap(head('n', '보험 볼 때 알아 둘 것'),
+      const done = !!window.FacilityCheck?.done?.(), I = insuranceRead();
+      const body = line(I.miss.length ? `<span><b>빠진 기록</b>${esc(I.miss.map(m => m.k).join(' · '))}</span>` : '<span><b>기록</b>빠진 기록이 없어요</span>', null, I.miss.length ? 'warn' : '') +
         line('보험금 범위는 참고용 · 지급은 보험사가 정함') +
         line('피해 나면 농축협에 먼저 알리기', null, 'warn') +
-        line(done ? '지난 조회 · 첫 화면 <b>지난 조회 보기</b>' : '보험금 확인 4단계 · 1분쯤'),
-        go('피해 기록하기', app('#damage'), '사진·날짜 먼저 남기기'));
+        (done ? '' : line('보험금 확인 4단계 · 1분쯤'));
+      const acts = I.miss.map(m => ({label: m.label, small: m.small, href: m.href}));
+      if (!acts.some(a => /#damage$/.test(a.href))) acts.push(go('피해 기록하기', '../index.html?trial=1' + (I.house ? '&house=' + I.house : '') + '#damage', '사진·날짜 먼저 남기기'));
+      const key = whyOf('screen-insurance', '보험 화면에서 구르미가 읽은 것', [
+        {k: '동 정보', v: (I.houseTxt || '동 미확인') + ' · 정식일 ' + (I.plantTxt || '미확인')},
+        {k: '내 기록', v: I.dmg ? md(I.dmg.date) + ' 피해 기록 · 원인 ' + (I.dmg.cause || '미입력') + ' · 사진 ' + (I.dmg.photo ? '있음' : '없음') + ' · 접수 일시 ' + (I.dmg.receiptAt ? '입력' : '미입력') : '이 동에 직접 남긴 피해 기록 없음'},
+        {k: '기록 준비도', v: '준비도 점수는 시연 예시 값이라 구르미가 바꾸거나 올리지 않아요. 빠진 기록만 알려요'},
+        {k: '기준', v: '정식일·피해 원인·피해 시각·사진·접수 일시가 비어 있으면 빠진 기록으로 봐요'}
+      ]);
+      return wrap(head('n', I.miss.length ? `빠진 기록 ${I.miss.length}개` : '보험 볼 때 알아 둘 것', null), band, body, acts);
     }
     if (!F || !ctx) return '';
     if (sc === 'journal' || sc === 'calendar') {
       const rec = rows.filter(r => r.date <= today).sort((x, y) => (y.date > x.date ? 1 : -1))[0], follow = latestFollow(rows, today);
-      const J = window.FarmJeolgi, nx = J?.next(today), props = proposals(ctx, rows).filter(p => !p.accepted);
+      const todayN = rows.filter(r => r.date === today).length, done = briefing(ctx, rows, today).filter(t => t.done && t.memo);
+      const J = window.FarmJeolgi, nx = J?.next(today), all = proposals(ctx, rows), props = all.filter(p => !p.accepted && !p.news);
+      const followP = all.find(p => /^follow-/.test(p.id) && !p.accepted);
       // 261127 허간: 한 줄 20자 안팎, 핵심 단어 먼저. 날짜는 앱 공통 'N월 N일'
       const again = follow ? `${md(addDays(follow.date, 3))}쯤 다시 보기` : '';
-      const body = (rec ? line(`${md(rec.date)} 기록 · ${esc(short(rec.memo, 12))}`) : '') +
-        (follow ? line(follow === rec ? again : `${md(follow.date)} 기록 · ${again}`) : '') +
+      const body = line(todayN ? `<span><b>오늘</b>기록 ${todayN}건 남김</span>` : '<span><b>오늘</b>아직 기록 없음</span>') +
+        // 261130: 말풍선이 길어 큰 화면 틀에서 주 행동이 잘리지 않게, 최근 기록과 다시 볼 기록을 한 줄로
+        (follow ? line(`${md(follow.date)} 기록 · ${again}`) : rec ? line(`${md(rec.date)} 기록 · ${esc(short(rec.memo, 16))}`) : '') +
         (!ctx.plant ? line('정식일 비어 있음 · 보험 계산 기준', null, 'warn') : '') +
-        (nx ? line(`${esc(nx.name)}(${md(nx.date)}) 전 ${esc(termShort(nx.name))}`) : '');
-      const next = props.length ? `<button type="button" class="sc-next" data-sc-cal="all"><span><b>4주 할 일 ${props.length}건 달력에 추가</b><small>절기·지난 기록 기준</small></span><i aria-hidden="true">›</i></button>` : go('오늘 한 일 기록하기', '#record');
-      return wrap(head('n', sc === 'calendar' ? '달력에서 볼 것' : '일지에서 볼 것', ctx), body, next);
+        (nx && sc === 'calendar' ? line(`${esc(nx.name)}(${md(nx.date)}) 전 ${esc(termShort(nx.name))}`) : '');
+      const draftA = {label: '오늘 한 일 초안 채우기', small: (done.length ? `체크한 할 일 ${done.length}개·날씨로` : '날씨만 채움') + ' · 저장은 직접', attrs: `data-sc-note="${esc(journalDraft(done))}"`};
+      const followA = followP ? {label: `${md(follow.date)} 기록 ${md(followP.date)}에 다시 보기`, small: '달력에 추가 · 직접 눌러야 추가', attrs: `data-sc-cal="accept" data-sc-id="${esc(followP.id)}"`} : null;
+      const calA = props.length ? {label: `4주 할 일 ${props.length}건 달력에 추가`, small: '절기·지난 기록 기준', attrs: 'data-sc-cal="all"'} : null;
+      const key = whyOf('screen-' + sc, (sc === 'calendar' ? '일지 달력' : '농장 일지') + '에서 구르미가 읽은 것', [
+        {k: '내 기록', v: `오늘 ${todayN}건` + (rec ? ` · 최근 ${md(rec.date)} “${short(rec.memo, 24)}”` : '')},
+        {k: '오늘 체크한 할 일', v: done.length ? done.map(t => t.title).join(', ') : '없음(초안에는 날씨만 넣어요)'},
+        {k: '오늘 날씨(시연)', v: W.text},
+        ...bandWhy,
+        follow ? {k: '다시 볼 기록', v: md(follow.date) + ' “' + short(follow.memo, 24) + '” · 물·찢김·잎 변화 기록은 3일 뒤 다시 보면 좋아요'} : null,
+        {k: '저장', v: '초안은 기록 화면 메모 칸에 채우기만 해요. 저장 버튼을 직접 눌러야 일지에 남아요'}
+      ]);
+      return wrap(head('n', sc === 'calendar' ? '달력에서 볼 것' : '일지에서 볼 것', ctx), band, body, sc === 'calendar' ? [calA, draftA, followA] : [draftA, followA, calA]);
     }
     if (sc === 'shop') {
-      const {items, inCart} = shopList(ctx, rows), S = window.FarmShop;
+      const {items, inCart} = shopList(ctx, rows), S = window.FarmShop, R = shopRead(today);
       let cartN = 0; try { cartN = S.read('farm').cart.reduce((n, r) => n + r.qty, 0); } catch {}
-      let card = null; try { card = JSON.parse(localStorage.getItem(window.FarmTrial.ns + 'mall-card') || 'null'); } catch {}
-      const body = [...items, ...inCart].slice(0, 3).map(id => line(`${esc(S.products[id].name)} <small>${inCart.includes(id) ? '장바구니에 있음' : '할 일에 필요'}</small>`)).join('') +
-        line(`장바구니 ${cartN}개 · 카드 ${card ? '등록됨' : '주문서에서 등록'}`);
-      const next = items.length ? `<button type="button" class="sc-next" data-sc-shop="${esc(items.join(','))}"><span><b>자재 ${items.length}개 장바구니에 담기</b><small>결제는 직접</small></span><i aria-hidden="true">›</i></button>` : go('장바구니 보기', '#cart');
-      return wrap(head('n', '쇼핑에 필요한 것'), body, next);
+      let cart = []; try { cart = S.read('farm').cart.map(r => r.product); } catch {}
+      const prevIds = R.prev.ids.filter(id => !cart.includes(id)), lyIds = R.lastYear.ids.filter(id => !cart.includes(id));
+      const body = line(`<span><b>이번 달</b>지출 ${S.price(R.sum)} · ${R.count}건${R.big ? `<small>가장 큰 품목 ${esc(R.big.name)} ${S.price(R.big.unitPrice * R.big.qty)}</small>` : '<small>이번 달 모의 주문이 없어요</small>'}</span>`, '#orders') +
+        [...items, ...inCart].slice(0, 2).map(id => line(`${esc(S.products[id].name)} <small>${inCart.includes(id) ? '장바구니에 있음' : '오늘 할 일에 필요'}</small>`)).join('') +
+        (R.prev.ids.length ? line(`<span><b>지난달</b>${esc(namesOf(R.prev.ids))}${R.prev.demo ? '<small>시연 예시 주문</small>' : ''}</span>`) : '') +
+        (cartN ? line(`장바구니 ${cartN}개`, '#cart') : '');
+      const acts = [
+        shopAct(items, `자재 ${items.length}개 장바구니에 담기`, '특보·병해충 대비 · 결제는 직접'),
+        shopAct(prevIds, '지난달 산 것 다시 담기', namesOf(prevIds) + (R.prev.demo ? ' · 시연 예시' : '') + ' · 결제는 직접'),
+        shopAct(lyIds, '지난해 이맘때 산 것 다시 담기', namesOf(lyIds) + (R.lastYear.demo ? ' · 시연 예시' : '') + ' · 결제는 직접'),
+        go('지출 내역 보기', '#orders', '이번 달 · 월별 · 연도별'),
+        inCart.length || cartN ? go('장바구니 보기', '#cart') : null
+      ];
+      const key = whyOf('screen-shop', '쇼핑에서 구르미가 읽은 것', [
+        {k: '이번 달 지출', v: `${S.price(R.sum)} · 모의 주문 ${R.count}건` + (R.big ? ` · 가장 큰 품목 ${R.big.name}` : '')},
+        {k: '지난달 · 지난해 이맘때', v: (R.prev.ids.length ? namesOf(R.prev.ids) : '지난달 주문 없음') + ' / ' + (R.lastYear.ids.length ? namesOf(R.lastYear.ids) : '지난해 이맘때 주문 없음') + (R.prev.demo || R.lastYear.demo ? ' (시연 예시 주문 포함)' : '')},
+        {k: '필요 자재', v: items.length || inCart.length ? namesOf([...items, ...inCart]) + ' · 오늘 할 일(특보·병해충·지난 기록)에 맞춤' : '오늘 할 일에 맞춘 자재 없음'},
+        ...bandWhy,
+        {k: '결제', v: '장바구니에 담기만 해요. 실제 결제·배송은 없어요'}
+      ]);
+      return wrap(head('n', '쇼핑에 필요한 것'), band, body, acts);
     }
     if (sc === 'news') {
-      const a = N?.alert?.(), pe = N?.pest?.(), du = N?.get?.('n-deadline');
-      const body = (a ? line(`<b>특보</b> ${esc(a.title)}`, '#news/' + a.id, 'warn') : '') + (pe ? line(`<b>병해충</b> ${esc(pe.title)}`, '#news/' + pe.id, 'warn') : '') + (du ? line(`<b>보험</b> ${esc(du.title)}`, '#news/' + du.id) : '');
-      return wrap(head('n', '소식에서 먼저 볼 글'), body, '');
+      const inBand = new Set(firsts.slice(0, 2).map(i => i.id));
+      const posts = (N?.list?.('all') || []).filter(p => !inBand.has(p.id)).slice(0, 3);
+      const body = posts.map(p => { const m = farmMatch(p, ctx), d = newsDeadline(p); return line(`${esc(short(cut(p.title), 34))}<small>${esc(N.label(p.cat))} · ${m.length ? '내 농장 해당 ' + esc(m.join('·')) : '내 농장 해당 정보 없음'}${d ? ' · 마감 ' + md(d) : ''}</small>`, '#news/' + p.id, /^(weather|pest)$/.test(p.cat) ? 'warn' : ''); }).join('');
+      const st = read('cal-' + ctx.id) || {};
+      const dl = (N?.list?.('all') || []).map(p => ({p, d: newsDeadline(p)})).find(x => x.d && x.d >= today);
+      const calA = dl ? (st[newsCalId(dl.p, dl.d)] === 'accepted'
+        ? {label: `${md(dl.d)} 마감 달력에서 빼기`, small: '달력에 추가되어 있어요', attrs: `data-sc-cal="undo" data-sc-id="${esc(newsCalId(dl.p, dl.d))}" data-sc-date="${dl.d}"`}
+        : {label: `${md(dl.d)} 마감 달력에 추가`, small: '글에 적힌 날짜 · 직접 눌러야 추가', attrs: `data-sc-cal="accept" data-sc-id="${esc(newsCalId(dl.p, dl.d))}" data-sc-date="${dl.d}"`}) : null;
+      const a = N?.alert?.();
+      const key = whyOf('screen-news', '소식에서 구르미가 읽은 것', [
+        ...bandWhy,
+        {k: '내 농장', v: `${ctx.crop || '작물 미확인'} · 시설 · 담양 — 글 제목·요약에 이 말이 있을 때만 '해당'으로 표시해요`},
+        {k: '마감일', v: dl ? `${dl.p.title} · 글에 적힌 ${md(dl.d)}` : '앞으로 남은 마감일이 적힌 소식이 없어요(날짜를 지어내지 않아요)'}
+      ]);
+      return wrap(head('n', '소식에서 먼저 볼 글'), band, body, [calA, a ? go('특보 글 먼저 보기', '#news/' + a.id, cut(a.title)) : null]);
     }
     if (sc === 'article') {
       const post = N?.get?.(location.hash.split('/')[1]);
-      if (!post) return wrap(head('n', '이 글'), line('글을 찾지 못했어요'), '');
+      if (!post) return wrap(head('n', '이 글'), '', line('글을 찾지 못했어요'), '');
       const todo = {weather: '지붕 비닐·지지대 먼저 보기', pest: '환기 · 잎 뒷면 사진 남기기', insurance: '가입 마감은 농축협에 확인', support: '신청은 기관 공고 보고 직접', farming: '점검한 곳은 일지에 남기기', notice: '피해 나면 농축협에 먼저 알리기'}[post.cat] || '필요한 내용은 일지에 남기기';
-      const body = line(`<span><b>요약</b>${esc(short(post.summary, 30))}</span>`) + line(`<span><b>할 일</b>${esc(todo)}</span>`, null, /weather|pest/.test(post.cat) ? 'warn' : '');
+      const m = farmMatch(post, ctx), d = newsDeadline(post), calId = d ? newsCalId(post, d) : '', st = read('cal-' + ctx.id) || {};
+      // 261130 허간: 요약은 잘라 쓰지 않고 말풍선 위에 크게 보인다
+      const summary = `<p class="sc-summary"><b>요약</b>${esc(post.summary)}</p>`;
+      const body = line(`<span><b>내 농장</b>${m.length ? esc(m.join(' · ')) + '에 해당' : '해당 정보 없음'}</span>`) +
+        (d ? line(`<span><b>마감</b>${md(d)}${d < today ? ' · 지났어요' : ''}<small>글에 적힌 날짜(시연)</small></span>`, null, d >= today ? 'warn' : '') : '') +
+        line(`<span><b>할 일</b>${esc(todo)}</span>`, null, /weather|pest/.test(post.cat) ? 'warn' : '');
       const memo = {weather: '특보 대비로 하우스 지붕과 지지대를 살폈어요.', pest: '잿빛곰팡이 대비로 환기하고 잎 뒷면을 살폈어요.', farming: '비닐 찢김 점검 순서대로 둘러봤어요.'}[post.cat];
-      const next = memo ? `<button type="button" class="sc-next" data-sc-note="${esc(memo)}"><span><b>이 내용으로 일지 쓰기</b><small>메모 채워 둠 · 저장은 직접</small></span><i aria-hidden="true">›</i></button>`
-        : post.cat === 'insurance' ? go('보험 탭에서 보기', 'estimate/index.html?trial=1&house=' + ctx.id + '&from=tab') : '';
-      return wrap(head('n', '이 글에서 할 일'), body, next);
+      const calA = d && d >= today ? (st[calId] === 'accepted'
+        ? {label: `${md(d)} 마감 달력에서 빼기`, small: '달력에 추가되어 있어요', attrs: `data-sc-cal="undo" data-sc-id="${esc(calId)}" data-sc-date="${d}"`}
+        : {label: `${md(d)} 마감 달력에 추가`, small: '글에 적힌 날짜 · 직접 눌러야 추가', attrs: `data-sc-cal="accept" data-sc-id="${esc(calId)}" data-sc-date="${d}"`}) : null;
+      const noteA = memo ? {label: '이 내용으로 일지 쓰기', small: '메모 채워 둠 · 저장은 직접', attrs: `data-sc-note="${esc(memo)}"`} : null;
+      // 261130 허간: '보험 탭에서 보기' 대신 '원문 보러 가기'(출시 전 안내 팝업, 소식 글 화면과 같은 동작)
+      const originA = {label: '원문 보러 가기', small: '앱이 출시되면 실제 기사로 이동해요', attrs: 'data-news-origin data-sc-sheet-close aria-haspopup="dialog"'};
+      const key = whyOf('screen-article', '이 글에서 구르미가 읽은 것', [
+        {k: '분류 · 게시일', v: N.label(post.cat) + ' · ' + md(post.date) + ' · ' + post.source},
+        {k: '내 농장 해당', v: m.length ? m.join(' · ') + ' (제목·요약에 적힌 말)' : `제목·요약에 ${ctx.crop || '작물'}·시설·담양이 없어요`},
+        {k: '마감일', v: d ? md(d) + ' (글에 적힌 날짜)' + (d < today ? ' · 이미 지나 달력 제안은 하지 않아요' : '') : '글에 마감일이 없어 달력 제안을 하지 않아요'},
+        {k: '할 일', v: todo}
+      ]);
+      return wrap(head('n', '이 글에서 할 일'), summary, body, [calA, noteA, originA]);
     }
     return card(ctx, rows);
   }
@@ -424,7 +615,9 @@
   const failMsg = '이 기기에 저장하지 못했어요. 다시 눌러 주세요.';
   document.addEventListener('click', e => {
     const b = e.target.closest?.('[data-sc-act],[data-sc-why],[data-sc-cal],[data-sc-shop],[data-sc-note]');
-    if (!b || !window.FarmFlow) return;
+    if (!b) return;
+    if (b.dataset.scWhy && WHY.has(b.dataset.scWhy)) { whySheet(window.FarmFlow?.context?.() || null, [], b.dataset.scWhy); return; }   // 보험 화면(FarmFlow 없음)에서도 근거 시트
+    if (!window.FarmFlow) return;
     if (b.dataset.scNote) { if (window.FarmFlow.prefillMemo?.(b.dataset.scNote)) { closeBubble(false); location.hash = '#record'; } return; }
     const ctx = FarmFlow.context(), rows = FarmFlow.records();
     if (b.dataset.scWhy) { whySheet(ctx, rows, b.dataset.scWhy); return; }
@@ -455,8 +648,14 @@
       try {
         if (a === 'all') { const open = proposals(ctx, rows).filter(p => !p.accepted); for (const p of open) decide(ctx, p.id, 'accepted'); lastDone = {type: 'cal', text: `달력에 할 일 ${open.length}건 추가했어요`}; }
         else decide(ctx, b.dataset.scId, a === 'accept' ? 'accepted' : a === 'undo' ? 'undo' : 'off');
+        // 261130: 말풍선에서 한 건 추가하면 '달력 보기'가 그 날짜를 열도록. 빼면 바로가기도 지운다
+        if (b.closest('#sc-bubble') && a !== 'all') {
+          const day = b.dataset.scDate || proposals(ctx, rows).find(p => p.id === b.dataset.scId)?.date || '';
+          if (a === 'accept') { if (day) window.FarmFlow.setCalendarDate?.(day); lastDone = {type: 'cal', text: day ? `달력 ${md(day)}에 추가했어요` : '달력에 추가했어요'}; }
+          else lastDone = null;
+        }
       } catch { b.disabled = false; window.announceFarmStatus?.(failMsg); const s = document.querySelector('.sc-calbar span, .sc-day'); if (s) s.insertAdjacentHTML('afterend', `<p class="sc-fail" role="alert">${failMsg}</p>`); return; }
-      const msg = {all: '제안을 모두 달력에 추가했어요.', accept: '달력에 추가했어요.', off: '이 제안을 뺐어요.', undo: '추가를 취소했어요. 제안으로 남아요.'}[a];
+      const msg = {all: '제안을 모두 달력에 추가했어요.', accept: '달력에 추가했어요.', off: '이 제안을 뺐어요.', undo: /^news-/.test(b.dataset.scId || '') ? '달력에서 뺐어요.' : '추가를 취소했어요. 제안으로 남아요.'}[a];
       window.FarmFlow.refreshCalendar?.(); rerender('.ff-calendar [aria-pressed="true"]', msg);
     }
   });
@@ -570,8 +769,8 @@
     const right = corner[1] === 'r', top = corner[0] === 't';
     const left = right ? Math.max(12, fx + SIZE - w) : Math.min(fx, vw - w - 12);
     b.style.left = left + 'px';
-    if (top) { b.style.top = (fy + SIZE + 12) + 'px'; b.style.bottom = 'auto'; b.style.maxHeight = Math.max(200, r.bottom - (fy + SIZE + 12)) + 'px'; }
-    else { b.style.top = 'auto'; b.style.bottom = (F.h - fy + 12) + 'px'; b.style.maxHeight = Math.max(200, fy - 12 - r.top) + 'px'; }
+    if (top) { b.style.top = (fy + SIZE + 12) + 'px'; b.style.bottom = 'auto'; b.style.maxHeight = Math.min(Math.round(F.h * .7), Math.max(200, r.bottom - (fy + SIZE + 12))) + 'px'; }
+    else { b.style.top = 'auto'; b.style.bottom = (F.h - fy + 12) + 'px'; b.style.maxHeight = Math.min(Math.round(F.h * .7), Math.max(200, fy - 12 - r.top)) + 'px'; }
     b.dataset.tail = (top ? 't' : 'b') + (right ? 'r' : 'l');
     b.style.setProperty('--tail', (fx + SIZE / 2 - left) + 'px');
   }
@@ -591,7 +790,7 @@
       b.addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); closeBubble(true); } });
     }
     // 에이전트처럼: 잠깐 '화면을 살펴보는 중' 뒤에 지금 화면에 맞춘 내용
-    b.innerHTML = `<section class="sc-brief sc-thinking" aria-labelledby="sc-brief-title"><header class="sc-head">${face('x5', 'sc-head-face')}<div class="sc-head-text"><p class="sc-kicker"><span class="sc-name">구르미</span><span class="sc-demo">AI 비서</span></p><h2 id="sc-brief-title" tabindex="-1">${esc(SCREEN_NAME[screen()] || '')} 보는 중<span class="sc-dots" aria-hidden="true"><i></i><i></i><i></i></span></h2></div></header></section>`;
+    b.innerHTML = `<section class="sc-brief sc-thinking" aria-labelledby="sc-brief-title"><header class="sc-head">${face('x5', 'sc-head-face')}<div class="sc-head-text"><p class="sc-kicker"><span class="sc-name">구르미</span><span class="sc-demo">AI 비서 · 시연 규칙</span></p><h2 id="sc-brief-title" tabindex="-1">${esc(SCREEN_NAME[screen()] || '')} 읽는 중<span class="sc-dots" aria-hidden="true"><i></i><i></i><i></i></span></h2></div></header></section>`;
     positionBubble();
     b.classList.add('is-open'); document.getElementById('sc-fab')?.setAttribute('aria-expanded', 'true');
     b.querySelector('h2')?.focus({preventScroll: true});
@@ -623,6 +822,7 @@
     // 261127 허간: 숫자는 '새로 온 추천'일 때만. 오늘 말풍선을 한 번 열면 사라지고, 다음 날 새 추천이 생기면 다시 뜬다
     let seen = false; try { seen = !!read('seen-' + kst(new Date())); } catch {}
     fab.innerHTML = face(expr || fab.dataset.expr || s.expr, 'sc-fab-face') + (s.left && !seen ? `<span class="sc-badge" aria-hidden="true">${s.left}</span>` : '');
+    if (lookAt) aimEyes();
     return s;
   }
   let pokeTimer = 0;
@@ -637,12 +837,78 @@
     if (!screen() || window.FarmField?.enabled || (!window.FarmFlow && !inInsurance())) { closeBubble(false); fab?.remove(); return; }
     if (!fab) { fab = buildFab(); const t = spot(); place(fab, t.x, t.y, false); }
     const s = paintFab(fab);
-    fab.setAttribute('aria-label', `구르미, AI 비서. ${SCREEN_NAME[screen()]} 화면을 같이 보고 있어요.${s.left ? ` 오늘 챙길 일 ${s.left}개 남음.` : ''} 누르면 말풍선이 열려요. 끌거나 화살표 키로 모서리를 옮길 수 있어요.`);
+    fab.setAttribute('aria-label', `구르미, AI 비서. ${SCREEN_NAME[screen()]} 읽는 중이에요.${s.left ? ` 오늘 챙길 일 ${s.left}개 남음.` : ''} 누르면 말풍선이 열려요. 끌거나 화살표 키로 모서리를 옮길 수 있어요.`);
   }
   const heroButton = () => '';
   let homeReturn = false;
   const reseat = () => { const f = document.getElementById('sc-fab'); if (f && !f.classList.contains('is-dragging')) { const t = spot(); place(f, t.x, t.y, homeReturn ? 'drift' : false); homeReturn = false; } if (bubbleOpen()) positionBubble(); };
   window.addEventListener('resize', reseat);
+  // 261130 허간: 눈이 손가락·마우스 위치를 따라 움직인다(기본 눈일 때). 멀수록 끝까지, 가까우면 조금만
+  let lookAt = null, lookRaf = 0;
+  function aimEyes() {
+    lookRaf = 0;
+    const fab = document.getElementById('sc-fab'), g = fab?.querySelector('.sc-eyes');
+    if (!g || !lookAt) return;
+    const r = fab.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height * .62;
+    let dx = lookAt.x - cx, dy = lookAt.y - cy; const d = Math.hypot(dx, dy) || 1, k = Math.min(1, d / 140);
+    dx = dx / d * 2.4 * k; dy = dy / d * 1.8 * k;
+    g.style.transform = `translate(${dx.toFixed(2)}px, ${dy.toFixed(2)}px)`;
+  }
+  const look = (x, y) => { lookAt = {x, y}; if (!lookRaf) lookRaf = requestAnimationFrame(aimEyes); };
+  for (const ev of ['pointermove', 'pointerdown']) document.addEventListener(ev, e => look(e.clientX, e.clientY), {capture: true, passive: true});
+  document.addEventListener('touchmove', e => { const t = e.touches[0]; if (t) look(t.clientX, t.clientY); }, {capture: true, passive: true});
+
+  // 261130 허간: 한 화면에 2초 넘게 머무는데 구르미가 글자·버튼을 가리고 있으면, 땀 흘리는 곤란한 표정으로 위나 아래 빈 자리로 슬쩍 비켜 준다
+  const DODGE_WAIT = 2000, DODGE_EXPR = 'x34';   // EXPRS[34]: 가는 눈 + 땀방울
+  const covers = el => {
+    for (let e = el; e && e !== document.body; e = e.parentElement) {
+      if (e.id === 'sc-fab' || e.id === 'mobile-nav' || e.id === 'bar') return false;
+      if (/^(A|BUTTON|INPUT|SELECT|TEXTAREA|LABEL|SUMMARY|IMG|SVG|VIDEO)$/i.test(e.tagName)) return true;
+      for (const n of e.childNodes) if (n.nodeType === 3 && n.textContent.trim()) return true;
+    }
+    return false;
+  };
+  // 틀 안 좌표 (x,y)에 구르미가 있을 때 아래에 가려지는 글자·버튼이 있는지(구르미 자신은 빼고 본다)
+  function coveredAt(x, y) {   // 가려지는 지점 수(0이면 빈 자리)
+    const f = frame(), pad = 10; let n = 0;
+    for (const fx of [pad, SIZE / 2, SIZE - pad]) for (const fy of [pad, SIZE / 2, SIZE - pad]) {
+      const hits = document.elementsFromPoint(f.l + x + fx, f.t + y + fy).filter(e => !e.closest?.('#sc-fab'));
+      if (hits[0] && covers(hits[0])) n++;
+    }
+    return n;
+  }
+  let dodgeTimer = 0, dodging = false, sweatOnce = '';
+  function sweat(fab) {
+    dodging = true; paintFab(fab, DODGE_EXPR);
+    setTimeout(() => { dodging = false; if (!fab.dataset.expr && !fab.classList.contains('is-dragging')) paintFab(fab); }, 2600);
+  }
+  function tryDodge() {
+    const fab = document.getElementById('sc-fab');
+    if (!fab || dodging || bubbleOpen() || fab.classList.contains('is-dragging') || document.hidden) return;
+    const x = +fab.dataset.x, y = +fab.dataset.y;
+    if (!Number.isFinite(x) || !Number.isFinite(y)) return;
+    const now = coveredAt(x, y); if (!now) return;
+    const r = safe(), lo = r.top, hi = r.bottom - SIZE;
+    // 가까운 빈 자리(0)를 먼저, 없으면 지금보다 덜 가리는 가장 가까운 자리
+    let best = null, bestN = now;
+    for (let d = 8; d <= hi - lo && bestN > 0; d += 8) {
+      for (const ny of [y - d, y + d]) {
+        if (ny < lo || ny > hi) continue;
+        const n = coveredAt(x, ny);
+        if (n < bestN) { best = ny; bestN = n; if (!n) break; }
+      }
+    }
+    const key = location.pathname + location.hash;
+    if (best === null) { if (sweatOnce !== key) { sweatOnce = key; sweat(fab); } return; }   // 비킬 자리가 없으면 곤란한 표정만 한 번
+    sweat(fab);
+    place(fab, x, best, 'drift');
+    const range = Math.max(1, hi - lo); yr = Math.min(1, Math.max(0, (best - lo) / range)); savePos();
+  }
+  const armDodge = () => { clearTimeout(dodgeTimer); dodgeTimer = setTimeout(tryDodge, DODGE_WAIT); };
+  for (const ev of ['scroll', 'wheel', 'pointerdown', 'keydown', 'touchstart']) document.addEventListener(ev, armDodge, {capture: true, passive: true});
+  window.addEventListener('hashchange', armDodge); window.addEventListener('resize', armDodge);
+  document.addEventListener('DOMContentLoaded', armDodge);
+
   // 화면이 바뀌면(일지로 남기기·달력 보기·뒤로 가기) 말풍선과 근거 시트를 닫는다
   const onRoute = () => { if (screen() === 'home' && yr !== 1) { yr = 1; savePos(); homeReturn = true; }   // 허간: 홈으로 오면 지금 옆면의 아래쪽 기본 자리로 복귀
     closeBubble(false); const d = document.getElementById('sc-why'); if (d?.open) d.close(); setTimeout(() => { sync(); reseat(); }, 0); };
