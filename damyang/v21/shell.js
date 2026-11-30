@@ -411,8 +411,9 @@ function newsView(route){
    const next=p.cat==='insurance'?`<a class="primary-link" href="${escapeText(FarmNav.insuranceHref({params:navParams,visit:navParams.get('visit')}))}">${icon('insurance')}보험 탭에서 보기</a>`
      :p.cat==='weather'?`<a class="primary-link" href="#damage">${icon('alert')}피해 기록하기</a>`:'';
    return `<article class="utility-page news-page news-detail">
-     <p class="news-kicker"><span class="news-tag${p.alert?' is-alert':''}">${escapeText(FarmNews.label(p.cat))}</span>${newsDate(p.date)} · ${escapeText(p.source)}</p>
+     <p class="news-kicker"><span class="news-tag${p.alert?' is-alert':''}">${escapeText(FarmNews.label(p.cat))}</span>게시 ${newsDate(p.date)} · ${escapeText(p.source)}</p>
      <h1>${escapeText(p.title)}</h1>
+     <p class="news-sum news-detail-sum">${escapeText(p.summary)}</p>
      ${p.body.map(x=>`<p>${escapeText(x)}</p>`).join('')}
      <p class="news-foot">시연용 가상 글이에요. 실제 일정과 조건은 가입한 농축협이나 기관 공고에서 확인하세요.</p>
      ${next}
@@ -433,7 +434,7 @@ let newsFilter='all';
 let moodObserver=null;
 function cutHeroBg(){   // 261127 허간: 배경은 요일 띠 아래까지, 끝은 서서히 사라짐
  const hero=document.querySelector('#main-area .h24-hero'), week=hero?.querySelector('.h23-week');
- if(hero&&week)hero.style.setProperty('--h24-cut',(week.offsetTop+week.offsetHeight+150)+'px');   // 허간: 요일 띠까지 덮고 아래로 서서히 사라지게
+ if(hero&&week)hero.style.setProperty('--h24-cut',(week.offsetTop+week.offsetHeight+240)+'px');   // 허간: 요일 띠까지 덮고 아래로 서서히 사라지게. 261130: 흐려지기 시작점(아래에서 220px)이 요일 띠 안에 걸려 경계선이 보이던 것 → 띠 아래에서 시작
  // 허간: 스크롤해도 끊기지 않게 사진은 화면 뒤 고정 한 장(.workspace::before). 그 높이 = 머리 막대 위 ~ 요일 띠 아래 150px
  // 홈에서는 머리 막대가 본문 위에 떠 있다. 스크롤했을 때만 막대를 흐리게 해서 아래로 지나가는 글을 가린다
  const main=document.getElementById('main-area');

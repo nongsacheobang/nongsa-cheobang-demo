@@ -9,7 +9,7 @@ nav.farm-tabbar {
 #mobile-nav.farm-tabbar > a {
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
   min-width: 0; min-height: 44px; padding: 0; margin: 0;
-  color: #526057; border: 0; border-radius: 8px; background: transparent;
+  color: #8a948e; border: 0; border-radius: 8px; background: transparent;
   font-size: var(--app-tab, .75rem); line-height: 1.25; font-weight: 600; text-decoration: none;
 }
 .farm-tabbar .n-label { white-space: nowrap; letter-spacing: -.035em; }
@@ -18,153 +18,62 @@ nav.farm-tabbar {
   display: block; width: 20px; height: 20px;
   fill: none; stroke: currentColor; stroke-width: 1.65; stroke-linecap: round; stroke-linejoin: round; color: inherit;
 }
-#mobile-nav.farm-tabbar > a[aria-current=page] { color: #446850; font-weight: 700; }
-.farm-tabbar a[aria-current=page] .n-icon { background: #e9eeeb; }
+#mobile-nav.farm-tabbar > a[aria-current=page] { color: #2f5a3e; font-weight: 700; }
 .farm-tabbar a:focus-visible { outline: 2px solid #567d64; outline-offset: -2px; }
 html:not(.phone-layout) body:has(> .workspace) > .mobilebar.farm-tabbar { display: none; }
 @media (forced-colors: active) {
-  .farm-tabbar a[aria-current=page] .n-icon { outline: 1px solid Highlight; }
+  .farm-tabbar a[aria-current=page] .n-label { text-decoration: underline; }
 }
 
  
 :is(.phone-layout, .insurance-in-app) body { position: relative; }
+/* 261130 허간 확정 모양(효신 11/26 요청 + 허간 체험본 결정을 일반판·체험판·보험 화면 모두에): 떠 있는 흰 알약 메뉴.
+   원형 배경·움직이는 원·넘어가는 움직임 없음. 다섯 이름은 늘 보이고, 지금 화면 탭은 진한 브랜드 녹색(#2f5a3e), 나머지는 옅은 회녹색.
+   예전 원형(a[aria-current]::before, .nav-bubble, .n-icon 원 배경)과 이전 탭 이름을 지우던 애니메이션(nav-leave)은 지웠다. */
 :is(.phone-layout, .insurance-in-app) #mobile-nav.farm-tabbar {
   position: absolute; left: 16px; right: 16px; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); z-index: 6;
-  width: auto; height: 64px; min-height: 0; padding: 0 8px; border: 0; border-radius: 999px;
+  width: auto; height: 60px; min-height: 0; padding: 0 8px; border: 0; border-radius: 999px; overflow: visible;
   display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: center;
   background: #fff; box-shadow: 0 8px 24px rgba(20,40,28,.16), 0 0 0 1px rgba(20,40,28,.04);
 }
-:is(.phone-layout, .insurance-in-app) #mobile-nav.farm-tabbar > a { min-height: 48px; gap: 0; border-radius: 999px; }
-:is(.phone-layout, .insurance-in-app) #mobile-nav .n-icon { width: 48px; height: 48px; border-radius: 50%; }
+:is(.phone-layout, .insurance-in-app) #mobile-nav.farm-tabbar > a { position: relative; height: 60px; min-height: 44px; gap: 0; border-radius: 999px; }
+:is(.phone-layout, .insurance-in-app) #mobile-nav .n-icon { width: 48px; height: 44px; transform: translateY(-9px); }
 :is(.phone-layout, .insurance-in-app) #mobile-nav .shell-icon { width: 22px; height: 22px; }
-:is(.phone-layout, .insurance-in-app) #mobile-nav a[aria-current=page] .n-icon { background: #3f5747; color: #fff; }
-:is(.phone-layout, .insurance-in-app) #mobile-nav .n-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+:is(.phone-layout, .insurance-in-app) #mobile-nav .n-label {
+  position: absolute; left: 0; right: 0; top: auto; bottom: 5px; width: auto; height: auto; overflow: visible;
+  transform: none; text-align: center; font-size: .6875rem; font-weight: 500; line-height: 1.2; white-space: nowrap;
+}
+:is(.phone-layout, .insurance-in-app) #mobile-nav a[aria-current=page] .n-label { font-weight: 700; }
 :is(.phone-layout, .insurance-in-app) #mobile-nav a:focus-visible { outline: 3px solid #4d6e59; outline-offset: 2px; }
-/* 큰 글씨·현장 모드: 이름을 보이게(알약은 조금 높게) */
-:is(.large-text, .field-mode):is(.phone-layout, .insurance-in-app) #mobile-nav.farm-tabbar { height: 76px; border-radius: 28px; }
-:is(.large-text, .field-mode):is(.phone-layout, .insurance-in-app) #mobile-nav .n-icon { width: 44px; height: 32px; border-radius: 16px; }
-:is(.large-text, .field-mode):is(.phone-layout, .insurance-in-app) #mobile-nav .n-label { position: static; width: auto; height: auto; clip: auto; overflow: visible; font-size: .6875rem; }
-/* 떠 있는 메뉴 아래로 내용이 가리지 않게 */
-.phone-layout #main-area::after, .insurance-in-app .insurance-viewport::after { content: ''; display: block; height: calc(92px + env(safe-area-inset-bottom, 0px)); }
-:is(.large-text, .field-mode).phone-layout #main-area::after { height: calc(104px + env(safe-area-inset-bottom, 0px)); }
-.phone-layout #ff-form > .ff-save-bar { bottom: calc(84px + env(safe-area-inset-bottom, 0px)); }
-:is(.large-text, .field-mode).phone-layout #ff-form > .ff-save-bar { bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
-.insurance-in-app .est-actions { bottom: calc(84px + env(safe-area-inset-bottom, 0px)); }
-.large-text:is(.phone-layout, .insurance-in-app) #mobile-nav.farm-tabbar { height: 68px; } .large-text:is(.phone-layout, .insurance-in-app) #mobile-nav .n-icon { height: 28px; } .large-text.phone-layout #main-area::after { height: calc(96px + env(safe-area-inset-bottom, 0px)); }
-.insurance-in-app dialog .est-actions { bottom: 0; }
-
- 
-:is(.phone-layout, .insurance-in-app) #mobile-nav.farm-tabbar,
-:is(.large-text, .field-mode):is(.phone-layout, .insurance-in-app) #mobile-nav.farm-tabbar { height: 64px; border-radius: 999px; }
-:is(.phone-layout, .insurance-in-app) #mobile-nav .n-icon,
-:is(.large-text, .field-mode):is(.phone-layout, .insurance-in-app) #mobile-nav .n-icon { width: 48px; height: 48px; border-radius: 50%; }
-:is(.phone-layout, .insurance-in-app) #mobile-nav .n-label,
-:is(.large-text, .field-mode):is(.phone-layout, .insurance-in-app) #mobile-nav .n-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
- 
-:is(.phone-layout, .insurance-in-app) #mobile-nav.farm-tabbar > a { position: relative; isolation: isolate; }
-:is(.phone-layout, .insurance-in-app) #mobile-nav a .n-icon,
-:is(.phone-layout, .insurance-in-app) #mobile-nav a[aria-current=page] .n-icon { width: 48px; height: 48px; background: transparent; transition: transform .22s ease; }
-:is(.phone-layout, .insurance-in-app) #mobile-nav a .shell-icon { width: 22px; height: 22px; }
-:is(.phone-layout, .insurance-in-app) #mobile-nav a[aria-current=page]::before {
-  content: ''; position: absolute; z-index: -1; left: 50%; top: 50%; width: 58px; height: 58px; border-radius: 50%;
-  background: #3f5747; transform: translate(-50%, -50%) scale(1); animation: nav-pop .24s ease-out;
-}
-:is(.phone-layout, .insurance-in-app) #mobile-nav a[aria-current=page] { color: #fff; }
-:is(.phone-layout, .insurance-in-app) #mobile-nav a[aria-current=page] .n-icon { transform: translateY(-7px); color: #fff; }
-:is(.phone-layout, .insurance-in-app) #mobile-nav a[aria-current=page] .n-label {
-  position: absolute; left: 50%; top: calc(50% + 7px); width: auto; height: auto; clip: auto; overflow: visible;
-  transform: translateX(-50%); color: #fff; font-size: .6875rem; font-weight: 700; line-height: 1.2; white-space: nowrap;
-}
-:is(.large-text, .field-mode):is(.phone-layout, .insurance-in-app) #mobile-nav.farm-tabbar { height: 72px; }
-:is(.large-text, .field-mode):is(.phone-layout, .insurance-in-app) #mobile-nav a[aria-current=page]::before { width: 64px; height: 64px; }
-:is(.large-text, .field-mode):is(.phone-layout, .insurance-in-app) #mobile-nav a[aria-current=page] .n-icon { transform: translateY(-8px); }
-:is(.large-text, .field-mode):is(.phone-layout, .insurance-in-app) #mobile-nav a[aria-current=page] .n-label { top: calc(50% + 6px); font-size: .625rem; }
-:is(.large-text, .field-mode).phone-layout #main-area::after { height: calc(100px + env(safe-area-inset-bottom, 0px)); }
-@keyframes nav-pop { from { transform: translate(-50%, -50%) scale(.6); opacity: .4; } }
-
- 
-:is(.phone-layout, .insurance-in-app) #mobile-nav.farm-tabbar,
-:is(.large-text, .field-mode):is(.phone-layout, .insurance-in-app) #mobile-nav.farm-tabbar { height: 56px; overflow: visible; }
-:is(.phone-layout, .insurance-in-app) #mobile-nav.farm-tabbar > a { height: 56px; min-height: 44px; }
-:is(.phone-layout, .insurance-in-app) #mobile-nav a[aria-current=page],
-:is(.large-text, .field-mode):is(.phone-layout, .insurance-in-app) #mobile-nav a[aria-current=page] { color: #3f5747; }
-:is(.phone-layout, .insurance-in-app) #mobile-nav a[aria-current=page]::before,
-:is(.large-text, .field-mode):is(.phone-layout, .insurance-in-app) #mobile-nav a[aria-current=page]::before {
-  top: -22px; width: 54px; height: 54px; transform: translateX(-50%);
-  border: 4px solid #fff; box-sizing: border-box; box-shadow: 0 6px 14px rgba(20,40,28,.22);
-  animation: nav-rise .26s cubic-bezier(.2,.8,.3,1.2);
-}
-:is(.phone-layout, .insurance-in-app) #mobile-nav a[aria-current=page] .n-icon,
-:is(.large-text, .field-mode):is(.phone-layout, .insurance-in-app) #mobile-nav a[aria-current=page] .n-icon { transform: translateY(-23px); color: #fff; }
-:is(.phone-layout, .insurance-in-app) #mobile-nav a[aria-current=page] .n-label,
-:is(.large-text, .field-mode):is(.phone-layout, .insurance-in-app) #mobile-nav a[aria-current=page] .n-label {
-  top: auto; bottom: 5px; color: #3f5747; font-size: .6875rem;
-}
-:is(.large-text, .field-mode):is(.phone-layout, .insurance-in-app) #mobile-nav a[aria-current=page] .n-label { font-size: .625rem; }
- 
-:is(.phone-layout, .insurance-in-app) #mobile-nav a[aria-current=page]::before,
-:is(.large-text, .field-mode):is(.phone-layout, .insurance-in-app) #mobile-nav a[aria-current=page]::before {
-  top: -10px; width: 52px; height: 52px; border: 0; background: #fff;
-  box-shadow: 0 -3px 10px rgba(20,40,28,.10);
-  animation: nav-lift .22s ease-out;
-}
-:is(.phone-layout, .insurance-in-app) #mobile-nav a[aria-current=page] .n-icon,
-:is(.large-text, .field-mode):is(.phone-layout, .insurance-in-app) #mobile-nav a[aria-current=page] .n-icon { transform: translateY(-12px); color: #3f5747; }
-:is(.phone-layout, .insurance-in-app) #mobile-nav a[aria-current=page] .n-label,
-:is(.large-text, .field-mode):is(.phone-layout, .insurance-in-app) #mobile-nav a[aria-current=page] .n-label { bottom: 3px; color: #3f5747; font-size: .8125rem; font-weight: 700; }
-@keyframes nav-lift { from { transform: translateX(-50%) translateY(8px); } }
- 
-:is(.phone-layout, .insurance-in-app) #mobile-nav.farm-tabbar,
-:is(.large-text, .field-mode):is(.phone-layout, .insurance-in-app) #mobile-nav.farm-tabbar { height: 48px; }
-:is(.phone-layout, .insurance-in-app) #mobile-nav.farm-tabbar > a { height: 48px; min-height: 44px; }
-:is(.phone-layout, .insurance-in-app) #mobile-nav a .n-icon { height: 44px; }
-:is(.phone-layout, .insurance-in-app) #mobile-nav a[aria-current=page]::before,
-:is(.large-text, .field-mode):is(.phone-layout, .insurance-in-app) #mobile-nav a[aria-current=page]::before { top: -8px; width: 48px; height: 48px; box-shadow: none; }
-:is(.phone-layout, .insurance-in-app) #mobile-nav a[aria-current=page] .n-icon,
-:is(.large-text, .field-mode):is(.phone-layout, .insurance-in-app) #mobile-nav a[aria-current=page] .n-icon { transform: translateY(-9px); }
-:is(.phone-layout, .insurance-in-app) #mobile-nav a[aria-current=page] .n-label,
-:is(.large-text, .field-mode):is(.phone-layout, .insurance-in-app) #mobile-nav a[aria-current=page] .n-label { bottom: 1px; font-size: .6875rem; }
- 
-/* 7차: 넘어가는 애니메이션. JS(farm-nav.js decorate)가 붙인 .nav-bubble 하나가 칸 사이를 미끄러진다.
-   JS가 없으면 기존 ::before 원이 그대로 보인다. */
-:is(.phone-layout, .insurance-in-app) #mobile-nav.has-bubble a[aria-current=page]::before { content: none; }
-:is(.phone-layout, .insurance-in-app) #mobile-nav .nav-bubble {
-  position: absolute; left: 0; top: -8px; z-index: 0; width: 48px; height: 48px; border-radius: 50%; background: #fff;
-  pointer-events: none; transition: transform .38s cubic-bezier(.3,.8,.25,1.08);
-}
-:is(.phone-layout, .insurance-in-app) #mobile-nav .nav-bubble[hidden] { display: none; }
-:is(.phone-layout, .insurance-in-app) #mobile-nav.has-bubble > a { z-index: 1; }
-/* 새 칸: 아이콘이 살짝 올라가고 이름이 아래에서 떠오른다 */
-#mobile-nav a.nav-enter .n-icon { animation: nav-icon-up .34s ease-out both; }
-#mobile-nav a.nav-enter .n-label { animation: nav-label-in .3s ease-out .12s both; }
-/* 이전 칸: 아이콘이 제자리로 내려가고 이름이 사라진다 */
-:is(.phone-layout, .insurance-in-app) #mobile-nav a.nav-leave .n-label {
-  position: absolute; left: 50%; bottom: 4px; width: auto; height: auto; clip: auto; overflow: visible;
-  transform: translateX(-50%); color: #3f5747; font-size: .6875rem; font-weight: 700; line-height: 1.2; white-space: nowrap;
-  animation: nav-label-out .22s ease-in both;
-}
-#mobile-nav a.nav-leave .n-icon { animation: nav-icon-down .3s ease-out both; }
-@keyframes nav-icon-up { from { transform: translateY(0); } }
-@keyframes nav-icon-down { from { transform: translateY(-9px); } to { transform: translateY(0); } }
-@keyframes nav-label-in { from { opacity: 0; transform: translate(-50%, 6px); } to { opacity: 1; transform: translate(-50%, 0); } }
-@keyframes nav-label-out { from { opacity: 1; transform: translate(-50%, 0); } to { opacity: 0; transform: translate(-50%, 4px); } }
-@media (prefers-reduced-motion: reduce) { #mobile-nav .nav-bubble, #mobile-nav a .n-icon, #mobile-nav a .n-label { transition: none !important; animation: none !important; } }
-/* 6차: 이름을 조금 위로(바 아래에서 1px → 4px) */
-:is(.phone-layout, .insurance-in-app) #mobile-nav a[aria-current=page] .n-label,
-:is(.large-text, .field-mode):is(.phone-layout, .insurance-in-app) #mobile-nav a[aria-current=page] .n-label { bottom: 4px; }
-/* 올라온 원(바 위 10px)이 저장 막대·내용을 가리지 않게 여백을 맞춘다 */
+/* 어느 화면·글자 크기·현장 모드·CSS 순서에서도 지키는 것(보험 화면은 trial.css 뒤에 이 파일을 읽어 순서가 앱과 다르다) */
+#mobile-nav .nav-bubble { display: none !important; }
+#mobile-nav.farm-tabbar > a::before, #mobile-nav.farm-tabbar > a::after { content: none !important; display: none !important; }
+#mobile-nav.farm-tabbar > a { background: transparent !important; box-shadow: none !important; }
+#mobile-nav.farm-tabbar > a:not([aria-current=page]) { color: #8a948e !important; }
+#mobile-nav.farm-tabbar > a[aria-current=page] { color: #2f5a3e !important; }
+#mobile-nav.farm-tabbar .n-icon { background: transparent !important; box-shadow: none !important; color: inherit !important; animation: none !important; transition: none !important; }
+#mobile-nav.farm-tabbar .n-label { opacity: 1 !important; visibility: visible !important; clip: auto !important; color: inherit !important; animation: none !important; transition: none !important; }
+/* 떠 있는 메뉴 아래로 내용이 가리지 않게(실제 값은 아래 261130 --nav-clear 규칙이 잰 값으로 맞춘다) */
 .phone-layout #main-area::after, .insurance-in-app .insurance-viewport::after,
-:is(.large-text, .field-mode).phone-layout #main-area::after { height: calc(104px + env(safe-area-inset-bottom, 0px)); }
+:is(.large-text, .field-mode).phone-layout #main-area::after { content: ''; display: block; height: calc(104px + env(safe-area-inset-bottom, 0px)); }
 .phone-layout #ff-form > .ff-save-bar,
 :is(.large-text, .field-mode).phone-layout #ff-form > .ff-save-bar { bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
 .insurance-in-app .est-actions { bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
 .insurance-in-app dialog .est-actions { bottom: 0; }
-@keyframes nav-rise { from { transform: translateX(-50%) translateY(18px) scale(.7); opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { #mobile-nav a::before, #mobile-nav .n-icon { animation: none !important; transition: none !important; } }
-@media (forced-colors: active) { :is(.phone-layout, .insurance-in-app) #mobile-nav a[aria-current=page]::before { background: Highlight; } }
 
 /* 261128 허간(IMG_7257): 기록·피해 폼 끝에서 '기록 저장'과 하단 탭 사이가 크게 비던 것.
    폼 화면만 맨 아래 여백을 줄여, 끝까지 내렸을 때 저장 막대가 스크롤 중(고정) 자리와 같은 곳에 오게 한다.
    기기 하단 안전 여백(env)은 그대로 더한다. */
 .phone-layout #main-area:has(#ff-form)::after,
 :is(.large-text, .field-mode).phone-layout #main-area:has(#ff-form)::after { height: calc(72px + env(safe-area-inset-bottom, 0px)); }
+/* 261130 허간: 모든 화면(앱·보험)의 맨 아래 여백은 farm-nav.js가 잰 값(--nav-clear)으로 맞춘다. 끝까지 내리면 마지막 내용이 하단 메뉴 바로 위(12px)에서 끝난다 */
+html[style*="--nav-clear"] #main-area::after { height: var(--nav-clear) !important; }
+html.insurance-in-app[style*="--nav-ins:"] .insurance-viewport > main { padding-bottom: var(--nav-ins) !important; }
+html.insurance-in-app[style*="--nav-ins-after"] .insurance-viewport::after { height: var(--nav-ins-after) !important; }
+/* 261130 허간: 폰 틀 보기(체험판·넓은 화면)에서 바깥 문서가 스크롤되면 화면(body)만 밀리고 베젤은 제자리라 페이지마다 위 메뉴 위치가 달라 보였다. 바깥 스크롤을 막아 모든 페이지에서 틀·위 메뉴 위치를 고정한다 */
+@media (min-width: 540px) and (min-height: 660px) {
+  html.trial:is(.phone-layout, .insurance-in-app) { height: 100%; overflow: hidden; overscroll-behavior: none; }
+}
+/* 261130 허간: 앱 안 모든 화면·창·말풍선에서 스크롤 막대를 숨긴다(스크롤은 그대로 된다) */
+*, *::before, *::after { scrollbar-width: none; }
+*::-webkit-scrollbar { display: none; width: 0; height: 0; }

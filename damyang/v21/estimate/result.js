@@ -168,6 +168,7 @@ function drawEstimate(){
  $('facility-restart').hidden=gated;
  paintCosts(!crop&&ready?r:null);
  if(window.FarmTrial?.on)resultView(gated);
+ if(window.FarmTrial?.on)window.InsReport?.sync();   // 261130 PRD 3: 결과가 있을 때만 '손해평가 참고 자료' 진입 카드
 }
 // 261127 체험본(허간 요청): 보험 탭에 들어오면 항상 첫 화면이다. 보험금 범위는 '보험금 확인'을 끝까지 돌려야 결과 화면(#result)에 보인다.
 // 한 번 돌린 뒤에는 첫 화면 아래 '지난 조회' 상자의 '지난 조회 보기'로 인증 없이 결과 화면을 다시 연다. 계산·저장 값은 그대로다.

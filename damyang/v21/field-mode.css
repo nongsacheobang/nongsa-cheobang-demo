@@ -53,6 +53,78 @@ html.fm-on #sc-bubble.is-open { z-index: 60; }
 @media (prefers-reduced-motion: reduce) { .fm-big button { transition: none; } }
 @media (forced-colors: active) { .fm-big button, .fm-damage, .fm-off { border: 2px solid ButtonText; } }
 
+/* 261130 쉬운 메모 시트(field-mode.js openSheet): 현장 화면과 같은 흰 바탕·진초록. 화면을 거의 다 덮고, 큰 글자·56px 이상 누름 영역. */
+.fm-sheet {
+  width: 100%; max-width: 520px; height: 100%; max-height: 100%; margin: 0 auto; padding: 0; border: 0;
+  background: #fff; color: #141a16; font-family: "Noto Sans KR", sans-serif; overflow-y: auto; overscroll-behavior: contain;
+}
+.fm-sheet::backdrop { background: rgba(20,26,22,.45); }
+@media (min-width: 560px) { .fm-sheet { height: auto; max-height: calc(100% - 48px); margin-top: 24px; border-radius: 24px; } }
+.fms-inner { display: flex; flex-direction: column; gap: 14px; min-height: 100%; padding: calc(12px + env(safe-area-inset-top, 0px)) 20px calc(20px + env(safe-area-inset-bottom, 0px)); }
+.fms-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; }
+.fms-top h2 { margin: 0; font-size: 1.5rem; font-weight: 800; letter-spacing: -.02em; }
+.fms-close { min-width: 72px; min-height: 56px; padding: 0 16px; border: 1px solid #d9dedb; border-radius: 999px; background: #fff; color: #2b332e; font: inherit; font-size: 1rem; font-weight: 700; cursor: pointer; }
+.fms-where { display: flex; align-items: center; justify-content: space-between; gap: 8px 12px; flex-wrap: wrap; padding: 12px 14px; border-radius: 16px; background: #f3f6f4; }
+.fms-where p { margin: 0; min-width: 0; }
+.fms-where strong { display: block; font-size: 1.25rem; font-weight: 800; letter-spacing: -.02em; }
+.fms-where span { display: block; color: #4d5a52; font-size: .9375rem; }
+.fms-house { min-height: 56px; padding: 0 14px; border: 1px solid #c9d2cc; border-radius: 12px; background: #fff; color: #2f5a41; font: inherit; font-size: .9375rem; font-weight: 700; cursor: pointer; }
+.fms-label { margin-top: 2px; font-size: 1.125rem; font-weight: 700; }
+.fms-text {
+  display: block; width: 100%; box-sizing: border-box; min-height: 8.5em; margin-top: -6px; padding: 14px 16px;
+  border: 2px solid #b9c4bd; border-radius: 16px; background: #fff; color: #141a16;
+  font: inherit; font-size: 1.1875rem; line-height: 1.6; resize: vertical;
+}
+.fms-text:focus { border-color: #3f5747; outline: 3px solid rgba(77,110,89,.25); outline-offset: 1px; }
+.fms-mic { display: flex; align-items: center; gap: 8px; margin: -6px 0 0; color: #4d5a52; font-size: .9375rem; }
+.fms-mic svg { width: 20px; height: 20px; flex: none; fill: none; stroke: #4d6e59; stroke-width: 1.8; stroke-linecap: round; }
+.fms-sub { flex-basis: 100%; margin: 0 0 2px; font-size: 1.0625rem; font-weight: 700; }
+.fms-sub small { display: block; color: #6b746e; font-size: .8125rem; font-weight: 500; }
+.fms-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.fms-chip {
+  min-height: 56px; padding: 0 16px; border: 1.5px solid #c9d2cc; border-radius: 14px; background: #fff;
+  color: #1f2a23; font: inherit; font-size: 1.0625rem; font-weight: 700; cursor: pointer; word-break: keep-all;
+}
+.fms-chip[aria-pressed="true"] { border-color: #3f5747; background: #3f5747; color: #fff; }
+.fms-chip[aria-pressed="true"]::before { content: "✓ "; }
+.fms-photo .journal-photo-actions button { min-height: 56px; font-size: 1rem; font-weight: 700; }
+.fms-samples > summary { cursor: pointer; min-height: 48px; align-content: center; color: #46564b; font-size: .9375rem; }
+.fms-pics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.fms-pic { display: grid; gap: 4px; font-size: .875rem; }
+.fms-pic img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 10px; }
+.fms-pic span { display: flex; align-items: center; gap: 6px; min-height: 44px; }
+.fms-pic input { width: 20px; height: 20px; accent-color: #3f5747; }
+.fms-actions { display: grid; gap: 10px; margin-top: auto; padding-top: 6px; }
+/* 저장 막대는 화면 아래에 붙여 둔다(메모를 쓰다가 스크롤 없이 바로 저장). '자세히 쓰기'는 그 위 본문 끝에. */
+.fms-bar { position: sticky; bottom: 0; z-index: 1; margin: 0 -20px calc(-20px - env(safe-area-inset-bottom, 0px)); padding: 10px 20px calc(14px + env(safe-area-inset-bottom, 0px)); background: #fff; box-shadow: 0 -1px 0 #e3e7e4; }
+.fms-inner > .fms-more { margin-top: auto; }
+@media (min-width: 560px) { .fms-inner { min-height: 0; } }
+.fms-need, .fms-error, .fms-notice { margin: 0; font-size: .9375rem; line-height: 1.5; }
+.fms-need { color: #5b665f; }
+.fms-error { color: #b3261e; font-weight: 700; }
+.fms-need[hidden], .fms-error[hidden] { display: none; }
+.fms-save {
+  min-height: 60px; border: 0; border-radius: 16px; background: #3f5747; color: #fff;
+  font: inherit; font-size: 1.1875rem; font-weight: 800; cursor: pointer;
+}
+.fms-save:hover { background: #4d6e59; }
+.fms-save[aria-disabled="true"] { background: #b9c2bc; color: #f6f8f7; }
+.fms-more {
+  min-height: 56px; border: 1px solid #c9d2cc; border-radius: 16px; background: #fff; color: #2f5a41;
+  font: inherit; font-size: 1.0625rem; font-weight: 700; cursor: pointer;
+}
+.fms-more small { color: #6b746e; font-size: .8125rem; font-weight: 500; }
+.fms-done { align-items: stretch; text-align: center; padding-top: calc(40px + env(safe-area-inset-top, 0px)); }
+.fms-mark { width: 64px; height: 64px; margin: 0 auto; border-radius: 50%; background: #3f5747; color: #fff; font-size: 2rem; line-height: 64px; }
+.fms-done h2 { margin: 0; font-size: 1.75rem; font-weight: 800; outline: none; }
+.fms-done-where { margin: -6px 0 0; color: #4d5a52; font-size: 1rem; }
+.fms-done-card { display: grid; gap: 10px; padding: 14px; border: 1px solid #e3e7e4; border-radius: 16px; text-align: left; }
+.fms-done-card img { width: 100%; max-height: 180px; object-fit: cover; border-radius: 10px; }
+.fms-done-card p { margin: 0; font-size: 1.0625rem; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
+.fms-notice { color: #6b746e; }
+.fm-sheet :is(button, summary, input):focus-visible { outline: 3px solid #2f5a41; outline-offset: 3px; }
+@media (forced-colors: active) { .fms-chip, .fms-save, .fms-more { border: 2px solid ButtonText; } .fms-chip[aria-pressed="true"] { outline: 3px solid Highlight; } }
+
 /* 홈 진입 버튼(shell.js homeHero) */
 .h21-field { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-height: 48px; margin-top: 8px; padding: 0 14px; border: 1px solid #dfe3e0; border-radius: 12px; background: #fff; color: #141a16; font: inherit; font-size: 1rem; font-weight: 700; cursor: pointer; }
 .h21-field .shell-icon { width: 20px; height: 20px; color: #2f5a41; }
@@ -74,3 +146,8 @@ html:not(.field-mode) body[data-screen="home"] #bar .field-switch { color: #fff;
 /* 홈 머리 막대: '농사처방'과 같은 흰 글자, 상자 없이(허간) */
 html:not(.field-mode) body[data-screen="home"] #bar .field-switch, html:not(.field-mode) body[data-screen="home"] #bar .field-switch:hover { background: transparent !important; box-shadow: none !important; border: 0 !important; color: #fff !important; }
 html:not(.field-mode) body[data-screen="home"] #bar .field-switch-label { color: #fff; font-weight: 700; }
+/* 261130 허간: 체험판 폰 틀 보기에서도 쉬운 메모 창이 틀 밖으로 나오지 않게(보험 확인 창 .fc-dialog와 같은 규칙) */
+@media (min-width: 540px) and (min-height: 660px) {
+  html.trial .fm-sheet[open] { position: fixed; inset: 0; margin: auto; width: 393px; max-width: 393px !important; height: var(--fh, min(830px, calc(100dvh - 70px))) !important; max-height: var(--fh, min(830px, calc(100dvh - 70px))) !important; border-radius: 44px; clip-path: inset(0 round 44px); }
+  html.trial .fm-sheet .fms-inner { padding-top: 48px; }
+}

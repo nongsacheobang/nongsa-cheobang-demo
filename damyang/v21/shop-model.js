@@ -68,7 +68,46 @@
       return order;
     });
   }
-  function getOrder(id,scope='farm'){const items=read(scope).orders;return Object.hasOwn(items,id)?items[id]:null;}
+  // 261130: 체험판 지난 주문도 영수증을 열 수 있게(저장된 주문이 없으면 지난 주문에서 찾는다)
+  function getOrder(id,scope='farm'){const items=read(scope).orders;if(Object.hasOwn(items,id))return items[id];return scope==='farm'?demoOrders().find(o=>o.id===id)||null:null;}
   function orders(scope='farm'){return Object.values(read(scope).orders).sort((a,b)=>b.createdAt.localeCompare(a.createdAt)||b.id.localeCompare(a.id));}
-  window.FarmShop={products,stores,price,read,add,adjust,begin,pay,getOrder,orders,snapshot,total};
+  // 261130 허간: 지출 보기에서 월별·연도별이 농가의 보통 달처럼 보이게 넣은 체험판 지난 주문(저장하지 않음, 오늘 이전 것만, 체험판만).
+  //  - 한 달 주문 건수는 7~37건(허간 지정). 달마다 고정된 무작위라 새로고침해도 같은 값이 나온다.
+  //  - 품목은 시설 딸기 농가의 철에 맞춘다(겨울 보온·봄 수확·초여름 육묘·늦여름 비닐·정식 준비).
+  const SEASON={
+    winter:['h-hook','h-clear-tape','k-winter','h-curtain','h-thermo','h-clip','k-headlamp','g-basket','g-harvest-snip','k-nitrile'],
+    spring:['g-basket','g-harvest-snip','k-nitrile','g-sprayer','g-hand-spray','h-shade','k-sun-hat','k-sleeve','h-insect-net','g-pot','g-runner-pin'],
+    early:['g-tray','g-soil','g-label','g-pot','g-runner-pin','k-scarf','k-raincoat','w-drain-net','w-pail','g-compost','k-hat'],
+    late:['h-film-10m','h-spring','h-tie','g-perlite','w-drip','w-pe-pipe','w-tee','g-mulch','g-stake','w-nipple','h-po-5m'],
+    fall:['h-curtain','h-band','h-clamp','k-knee','g-twine','h-hook','h-clear-tape','k-winter','h-thermo','g-clip','g-ring']
+  };
+  const seasonOf=m=>m<=2||m===12?'winter':m<=5?'spring':m<=7?'early':m<=9?'late':'fall';
+  function seeded(seed){let x=Math.imul(seed,2654435761)>>>0||1;const next=()=>{x^=x<<13;x>>>=0;x^=x>>17;x^=x<<5;x>>>=0;return x/4294967296;};for(let i=0;i<8;i++)next();return next;}
+  let PAST=null;
+  function pastOrders(){
+    if(PAST)return PAST;
+    PAST=[];
+    for(const y of [2025,2026])for(let m=1;m<=12;m++){
+      const r=seeded(y*100+m),pool=SEASON[seasonOf(m)].filter(id=>Object.hasOwn(products,id)),days=new Date(Date.UTC(y,m,0)).getUTCDate();
+      const n=7+Math.floor(r()*31);   // 7~37건
+      for(let i=0;i<n;i++){
+        const d=1+Math.floor(r()*days),h=6+Math.floor(r()*13),mi=Math.floor(r()*60),k=1+Math.floor(r()*3),lines=[];
+        for(let j=0;j<k;j++){const id=pool[Math.floor(r()*pool.length)];if(!lines.some(l=>l[0]===id))lines.push([id,1+Math.floor(r()*3)]);}
+        const at=new Date(Date.UTC(y,m-1,d,h-9,mi)).toISOString();   // 한국 시각 h시
+        PAST.push(['past-'+String(y).slice(2)+String(m).padStart(2,'0')+String(d).padStart(2,'0')+'-'+i,at,lines]);
+      }
+    }
+    return PAST;
+  }
+  const kstDay=s=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(s));
+  function demoOrders(now=new Date()){
+    if(!window.FarmTrial?.on)return [];
+    return pastOrders().filter(([,at])=>new Date(at)<now).map(([id,createdAt,lines])=>{const items=snapshot(lines.filter(([p])=>Object.hasOwn(products,p)).map(([product,qty])=>({product,qty})));return {id,createdAt,items,total:total(items),method:'가상 농협카드 •••• 4821',demo:true};});
+  }
+  // 지출 계산용 주문 목록: 이 기기의 모의 주문 + (체험본·농장 구역일 때만) 체험판 지난 주문
+  function spendOrders(scope='farm',now=new Date()){
+    const list=[...orders(scope),...(scope==='farm'?demoOrders(now):[])];
+    return list.sort((a,b)=>b.createdAt.localeCompare(a.createdAt)||b.id.localeCompare(a.id));
+  }
+  window.FarmShop={products,stores,price,read,add,adjust,begin,pay,getOrder,orders,snapshot,total,spendOrders,kstDay};
 })();

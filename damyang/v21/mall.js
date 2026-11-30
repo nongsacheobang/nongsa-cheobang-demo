@@ -253,7 +253,7 @@
   }
   const orderDate=s=>new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',year:'numeric',month:'long',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date(s));
   function receipt(state,id,opts,origin){
-    const o=Object.hasOwn(state.orders,id)&&state.orders[id];
+    const o=Object.hasOwn(state.orders,id)?state.orders[id]:(model.getOrder?.(id)||null);   // 261130: 체험판 지난 주문도 영수증
     if(!o)return '<h1>모의 영수증</h1><div class="mall-empty"><p>구매 내역에서 영수증을 선택해 주세요.</p>'+link('모의 구매 내역 보기','orders'+origin,'mall-primary')+'</div>';
     const fact=(k,v)=>'<div><dt>'+k+'</dt><dd>'+v+'</dd></div>';
     return '<h1>모의 영수증</h1><div class="mall-receipt">'+
@@ -266,18 +266,86 @@
       '<p class="mall-receipt-foot">시연용 가상 가격이에요. 실제 결제와 배송은 없어요.</p></div>'+
       (window.FarmTrial?.on?'<div class="mall-receipt-actions">'+link('모의 구매 내역 보기','orders'+origin,'mall-primary mall-full')+'</div>':'<div class="mall-receipt-actions">'+button(icon('mail')+'메일로 영수증 보내기','mail-open','mall-primary mall-full')+link('모의 구매 내역 보기','orders'+origin,'mall-soft mall-full')+'</div>')+(window.FarmTrial?.on?'':mailSheet(o));
   }
-  function orderList(state,origin){
-    const rows=Object.values(state.orders).sort((a,b)=>b.createdAt.localeCompare(a.createdAt)||b.id.localeCompare(a.id));
-    // 261127 허간: 구매 내역 카드형(체험본). 상품 사진 썸네일 · 날짜 · 모의 결제 완료 · 합계 · 영수증 보기
-    if(window.FarmTrial?.on){
-      const when=s=>new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',month:'long',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date(s));
-      const card=o=>{const thumbs=o.items.slice(0,3).map(r=>'<span class="moc-thumb">'+img(r.product,'','moc-img')+'</span>').join('')+(o.items.length>3?'<span class="moc-more">+'+(o.items.length-3)+'</span>':'');
-        return '<li>'+link('<span class="moc-top"><span class="moc-date">'+when(o.createdAt)+'</span><span class="moc-chip">모의 결제 완료</span></span>'+
-          '<span class="moc-body"><span class="moc-thumbs">'+thumbs+'</span><span class="moc-text"><strong>'+esc(o.items[0].name)+(o.items.length>1?' 외 '+(o.items.length-1)+'개':'')+'</strong><small>총 '+count(o.items)+'개'+(o.method?' · '+esc(String(o.method).replace(/ ••••.*$/,'')):'')+'</small></span></span>'+
-          '<span class="moc-foot"><b>'+price(o.total)+'</b><span>영수증 보기 <i aria-hidden="true">›</i></span></span>','receipt/'+o.id+origin,'mall-order-card')+'</li>';};
-      return '<div class="moc-head"><h1>모의 구매 내역</h1><p>'+(rows.length?'주문 '+rows.length+'건 · 실제 결제와 배송은 없어요':'실제 결제와 배송은 없어요')+'</p></div>'+
-        (rows.length?'<ul class="mall-history mall-orders">'+rows.map(card).join('')+'</ul>'+link('쇼핑 계속하기',(origin?'shop/category/film':'shop')+origin,'mall-soft mall-full moc-more-shop'):empty('아직 구매한 물품이 없어요',origin));
+  // 261130 PRD 2(체험본): 구매 내역 위 탭 '이번 달 / 월별 / 연도별' + 올해 지출 CSV.
+  // 이 기기의 모의 주문과 체험판 지난 주문(shop-model DEMO_ORDERS, 저장 안 함)만 쓴다. 날짜는 한국 날짜. 외부 전송 없음.
+  const SPEND_TABS=[['month','이번 달'],['months','월별'],['years','연도별']];
+  const spendKey=()=>(window.FarmTrial?.ns||'')+'mall-spend-tab';
+  let spendTab='',csvAsk=false;
+  function getSpendTab(){if(!spendTab){try{spendTab=sessionStorage.getItem(spendKey())||'';}catch{}}return SPEND_TABS.some(([k])=>k===spendTab)?spendTab:'month';}
+  function setSpendTab(k){spendTab=k;try{sessionStorage.setItem(spendKey(),k);}catch{}}
+  const kday=s=>model.kstDay(s);
+  const fieldOf=r=>stores[r.store]?.field||stores[products[r.product]?.store]?.field||'기타';
+  const orderNoOf=o=>orderNo(o.id);
+  function spendStats(scope){
+    const now=new Date(),today=kday(now),ym=today.slice(0,7),year=today.slice(0,4);
+    const all=model.spendOrders(scope,now),sum=list=>list.reduce((n,o)=>n+o.total,0),on=(o,k)=>kday(o.createdAt).startsWith(k);
+    const month=all.filter(o=>on(o,ym)),yearOrders=all.filter(o=>on(o,year));
+    const byField=new Map();for(const o of month)for(const r of o.items){const f=fieldOf(r);byField.set(f,(byField.get(f)||0)+r.unitPrice*r.qty);}
+    const months=Array.from({length:12},(_,i)=>{const k=year+'-'+String(i+1).padStart(2,'0'),l=yearOrders.filter(o=>on(o,k));return {m:i+1,sum:sum(l),n:l.length,demo:l.some(o=>o.demo)};});
+    const years=[...new Set(all.map(o=>kday(o.createdAt).slice(0,4)))].sort().map(y=>{const l=all.filter(o=>on(o,y));return {y,sum:sum(l),n:l.length,demo:l.some(o=>o.demo)};});
+    return {today,ym,year,month,monthSum:sum(month),yearOrders,yearSum:sum(yearOrders),byField:[...byField].sort((a,b)=>b[1]-a[1]),months,years};
+  }
+  // CSV 한 줄 = 주문의 품목 한 줄. 열: 주문일, 주문번호, 품목, 수량, 단가, 금액, 결제수단(가상), 분류
+  const CSV_HEAD=['주문일','주문번호','품목','수량','단가','금액','결제수단(가상)','분류'];
+  function csvRows(st){
+    const rows=[];
+    for(const o of [...st.yearOrders].sort((a,b)=>a.createdAt.localeCompare(b.createdAt)))for(const r of o.items)
+      rows.push([kday(o.createdAt),orderNoOf(o),r.name,r.qty,r.unitPrice,r.unitPrice*r.qty,(o.method?o.method+' · ':'')+'모의 결제',fieldOf(r)]);
+    return rows;
+  }
+  const csvCell=v=>{const s=String(v);return /[",\r\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s;};
+  const csvText=rows=>'\uFEFF'+[CSV_HEAD,...rows].map(r=>r.map(csvCell).join(',')).join('\r\n')+'\r\n';   // UTF-8 BOM: 엑셀에서 한글이 깨지지 않게
+  const csvName=st=>st.today.slice(2).replace(/-/g,'')+'_농사처방_지출내역_'+st.year+'_v01.csv';
+  function saveFile(name,text,type){
+    const url=URL.createObjectURL(new Blob([text],{type})),a=document.createElement('a');
+    a.href=url;a.download=name;a.rel='noopener';a.hidden=true;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),4000);
+  }
+  const when=s=>new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',month:'long',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date(s));
+  // 261127 허간: 구매 내역 카드형(체험본). 상품 사진 썸네일 · 날짜 · 모의 결제 완료 · 합계 · 영수증 보기
+  function orderCard(o,origin){
+    const thumbs=o.items.slice(0,3).map(r=>'<span class="moc-thumb">'+img(r.product,'','moc-img')+'</span>').join('')+(o.items.length>3?'<span class="moc-more">+'+(o.items.length-3)+'</span>':'');
+    return '<li>'+link('<span class="moc-top"><span class="moc-date">'+when(o.createdAt)+'</span><span class="moc-chip">모의 결제 완료</span></span>'+
+      '<span class="moc-body"><span class="moc-thumbs">'+thumbs+'</span><span class="moc-text"><strong>'+esc(o.items[0].name)+(o.items.length>1?' 외 '+(o.items.length-1)+'개':'')+'</strong><small>총 '+count(o.items)+'개'+(o.method?' · '+esc(String(o.method).replace(/ ••••.*$/,'')):'')+'</small></span></span>'+
+      '<span class="moc-foot"><b>'+price(o.total)+'</b><span>영수증 보기 <i aria-hidden="true">›</i></span></span>','receipt/'+o.id+origin,'mall-order-card')+'</li>';
+  }
+  function spendView(state,origin,scope){
+    const st=spendStats(scope),tab=getSpendTab(),rows=csvRows(st),csvSum=rows.reduce((n,r)=>n+r[5],0),hasDemo=false;
+    const demoTag='';
+    const barCell=(v,max)=>'<span class="msp-bar" aria-hidden="true"><i style="width:'+(max&&v?Math.max(3,Math.round(v/max*100)):0)+'%"></i></span>';
+    let panel='';
+    if(tab==='month'){
+      const max=Math.max(0,...st.byField.map(x=>x[1]));
+      panel='<section class="msp-sum" aria-label="이번 달 지출"><p>'+Number(st.ym.slice(5))+'월 지출</p><strong>'+price(st.monthSum)+'</strong><span>모의 주문 '+st.month.length+'건 · 실제 결제 아님</span></section>'+
+        (st.byField.length?'<h2 class="msp-h">분류별 합계</h2><ul class="msp-bars">'+st.byField.map(([f,v])=>'<li><span class="msp-k">'+esc(f)+'</span>'+barCell(v,max)+'<b>'+price(v)+'</b></li>').join('')+'</ul>':'')+
+        '<h2 class="msp-h">이번 달 주문</h2>'+(st.month.length?'<ul class="mall-history mall-orders">'+st.month.map(o=>orderCard(o,origin)).join('')+'</ul>':'<p class="msp-empty">이번 달 모의 주문이 없어요</p>');
+    }else if(tab==='months'){
+      const max=Math.max(0,...st.months.map(x=>x.sum));
+      panel='<section class="msp-sum" aria-label="올해 지출"><p>'+st.year+'년 지출</p><strong>'+price(st.yearSum)+'</strong><span>주문 '+st.yearOrders.length+'건</span></section>'+
+        '<h2 class="msp-h">달별 지출</h2><table class="msp-table"><thead><tr><th scope="col">달</th><th scope="col"><span class="mall-sr">막대</span></th><th scope="col">금액</th><th scope="col">건수</th></tr></thead><tbody>'+
+        st.months.map(x=>'<tr'+(x.sum?'':' class="is-zero"')+'><th scope="row">'+x.m+'월</th><td>'+barCell(x.sum,max)+'</td><td>'+price(x.sum)+(x.demo?demoTag:'')+'</td><td>'+x.n+'건</td></tr>').join('')+
+        '</tbody><tfoot><tr><th scope="row">합계</th><td></td><td>'+price(st.yearSum)+'</td><td>'+st.yearOrders.length+'건</td></tr></tfoot></table>';
+    }else{
+      panel='<h2 class="msp-h">연도별 지출</h2><table class="msp-table msp-years"><thead><tr><th scope="col">연도</th><th scope="col">금액</th><th scope="col">전년 대비</th></tr></thead><tbody>'+
+        (st.years.length?st.years.map((x,i)=>{const p=st.years[i-1]&&Number(st.years[i-1].y)===Number(x.y)-1?st.years[i-1]:null,d=p?x.sum-p.sum:null;
+          return '<tr><th scope="row">'+x.y+'년<small>'+x.n+'건</small></th><td>'+price(x.sum)+(x.demo?demoTag:'')+'</td><td>'+(d===null?'<span class="msp-muted">비교할 지난해 없음</span>':'<span class="'+(d>0?'msp-up':d<0?'msp-down':'')+'">'+(d>0?'+':d<0?'−':'')+price(Math.abs(d))+(p.sum?' ('+(d>0?'+':d<0?'−':'')+Math.round(Math.abs(d)/p.sum*100)+'%)':'')+'</span>')+'</td></tr>';}).reverse().join('')
+          :'<tr><td colspan="3">아직 지출이 없어요</td></tr>')+'</tbody></table>';
     }
+    const csv='<section class="msp-csv" aria-labelledby="msp-csv-title"><h2 class="msp-h" id="msp-csv-title">지출 내역 내려받기</h2><p class="msp-csv-meta">'+st.year+'년 · 합계 <b>'+price(csvSum)+'</b>'+(hasDemo?' · 시연 예시 포함':'')+'</p>'+
+      (csvAsk?'<div class="msp-ask" role="group" aria-label="내려받기 전 안내"><p><b>시연용 모의 주문이며 실제 결제가 아니에요.</b> 엑셀에서 열 수 있는 파일로 이 기기에만 저장돼요. 어디에도 보내지 않아요.</p><div class="msp-ask-btns">'+button('취소','csv-cancel','mall-soft')+button('내려받기','csv-get','mall-primary')+'</div></div>'
+        :button('지출 내역 내려받기','csv-ask','mall-soft mall-full',rows.length?'':'disabled'))+'</section>';
+    const real=Object.values(state.orders).sort((a,b)=>b.createdAt.localeCompare(a.createdAt)||b.id.localeCompare(a.id));
+    const demos=model.spendOrders(scope).filter(o=>o.demo);
+    const history=(real.length?'<details class="msp-all"><summary>전체 모의 구매 내역 '+real.length+'건</summary><ul class="mall-history mall-orders">'+real.map(o=>orderCard(o,origin)).join('')+'</ul></details>':'')+
+      (demos.length?'<details class="msp-all"><summary>지난 구매 내역 '+demos.length+'건</summary><ul class="msp-demo-list">'+
+        demos.map(o=>'<li><span>'+esc(kday(o.createdAt).replace(/^(\d+)-0?(\d+)-0?(\d+)$/,'$1년 $2월 $3일'))+'<small>'+esc(o.items.map(r=>r.name+' '+r.qty+'개').join(', '))+'</small></span><b>'+price(o.total)+'</b></li>').join('')+'</ul></details>':'');
+    return '<div class="moc-head"><h1>모의 구매 내역</h1><p>'+(real.length?'주문 '+real.length+'건 · 실제 결제와 배송은 없어요':'실제 결제와 배송은 없어요')+'</p></div>'+
+      '<div class="msp-tabs" role="tablist" aria-label="지출 보기">'+SPEND_TABS.map(([k,l])=>'<button type="button" role="tab" id="msp-tab-'+k+'" aria-controls="msp-panel" aria-selected="'+(k===tab)+'" tabindex="'+(k===tab?0:-1)+'" data-mall-action="spend-tab" data-tab="'+k+'">'+l+'</button>').join('')+'</div>'+
+      '<div class="msp-panel" id="msp-panel" role="tabpanel" aria-labelledby="msp-tab-'+tab+'">'+panel+'</div>'+csv+history+
+      link('쇼핑 계속하기',(origin?'shop/category/film':'shop')+origin,'mall-soft mall-full moc-more-shop');
+  }
+  function orderList(state,origin,scope='farm'){
+    const rows=Object.values(state.orders).sort((a,b)=>b.createdAt.localeCompare(a.createdAt)||b.id.localeCompare(a.id));
+    if(window.FarmTrial?.on)return spendView(state,origin,scope);   // 261130 PRD 2: 체험본은 지출 보기(이번 달·월별·연도별) + 구매 내역
     return '<h1>모의 구매 내역</h1>'+(rows.length?'<div class="mall-history">'+rows.map(o=>link('<span><small>'+orderDate(o.createdAt)+'</small><strong>'+esc(o.items[0].name)+(o.items.length>1?' 외 '+(o.items.length-1)+'개 품목':'')+'</strong><small>총 '+count(o.items)+'개</small></span><b>'+price(o.total)+' ›</b>','receipt/'+o.id+origin,'mall-history-row')).join('')+'</div>':empty('아직 구매한 물품이 없어요',origin))+ (rows.length?link('쇼핑으로 돌아가기',(origin?'shop/category/film':'shop')+origin,'mall-text-link'):'');
   }
   function view(route,opts={}){
@@ -292,7 +360,7 @@
         case 'checkout':content=checkout(state,id,opts,origin);break;
         case 'order-complete':content=completed(state,id,origin);break;
         case 'receipt':content=receipt(state,id,opts,origin);break;
-        case 'orders':content=orderList(state,origin);break;
+        case 'orders':content=orderList(state,origin,scopeOf(opts));break;
         default:content=empty('화면을 찾을 수 없어요',origin);
       }
     }catch{content='<h1>쇼핑</h1><p>저장한 쇼핑 정보를 열지 못했어요. 브라우저의 저장 공간을 확인해 주세요.</p>';}
@@ -338,6 +406,9 @@
       sheet.addEventListener('close',()=>{sheet.querySelector('input').value='';setTimeout(()=>el.querySelector('[data-mall-action="mail-open"]')?.focus({preventScroll:true}),0);});
       sheet.addEventListener('click',e=>{const b=e.target.closest('[data-mall-action^="mail-"]');if(b){e.stopPropagation();mail(b.dataset.mallAction);}});
     }
+    // 지출 탭: 화살표 키로 옮기기(탭 목록 기본 동작)
+    el.addEventListener('keydown',e=>{const t=e.target.closest?.('.msp-tabs [role="tab"]');if(!t||!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;e.preventDefault();
+      const ks=SPEND_TABS.map(([x])=>x),i=ks.indexOf(t.dataset.tab),n=e.key==='Home'?0:e.key==='End'?ks.length-1:(i+(e.key==='ArrowRight'?1:-1)+ks.length)%ks.length;setSpendTab(ks[n]);csvAsk=false;paint('[data-mall-action="spend-tab"][data-tab="'+ks[n]+'"]');});
     el.addEventListener('input',e=>{if(!e.target.matches('.mall-search input'))return;getFilters(route,opts).query=e.target.value;updateResults();});
     el.addEventListener('click',async e=>{
       const a=e.target.closest('[data-mall-go],[data-mall-action]');if(!a||!el.contains(a)||a.disabled)return;
@@ -348,6 +419,14 @@
       const action=a.dataset.mallAction,sku=a.dataset.sku,qkey=scope+'|'+route,q=quantities.get(qkey)||1;
       if(action.startsWith('mail-')){mail(action);return;}
       if(action==='card-open'){cardDialog(el,msg=>{if(el.isConnected)paint('[data-mall-action="card-open"]',msg);});return;}
+      // 261130 PRD 2: 지출 탭과 올해 지출 CSV(내려받기 전 안내를 한 번 보여 준다). 파일은 이 기기에서 만들고 보내지 않는다
+      if(action==='spend-tab'){setSpendTab(a.dataset.tab);csvAsk=false;paint('[data-mall-action="spend-tab"][data-tab="'+getSpendTab()+'"]');return;}
+      if(action==='csv-ask'||action==='csv-cancel'){csvAsk=action==='csv-ask';paint(csvAsk?'[data-mall-action="csv-get"]':'[data-mall-action="csv-ask"]');return;}
+      if(action==='csv-get'){
+        const st=spendStats(scope),rows=csvRows(st),name=csvName(st);
+        try{saveFile(name,csvText(rows),'text/csv;charset=utf-8');}catch{info('파일을 만들지 못했어요. 다시 눌러 주세요.');return;}
+        csvAsk=false;paint('[data-mall-action="csv-ask"]',name+' 파일을 만들었어요. 합계 '+price(rows.reduce((n,r)=>n+r[5],0))+'.');return;
+      }
       if(action==='category'||action==='reset'){
         const f=getFilters(route,opts);f.category=action==='reset'?(f.store||'all'):a.dataset.category;   // 매장 화면의 '전체 보기'는 그 매장 상품으로
         if(action==='reset'){f.query='';el.querySelector('.mall-search input').value='';}

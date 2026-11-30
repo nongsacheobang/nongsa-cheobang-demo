@@ -290,3 +290,18 @@ html.trial .ff-zoom .ff-gal-nav { top: calc(50% - 24px); }
   .entry-check input[type="date"] { -webkit-appearance: none; appearance: none; display: flex; align-items: center; }
   .entry-check input[type="date"]::-webkit-date-and-time-value { text-align: left; }
 }
+
+/* 261130 레드팀 RT-001·RT-002: 낮은 화면(높이 600px 이하)에서는 위 피해 안내와 아래 저장 막대를 화면에 고정하지 않는다.
+   고정 막대가 화면 절반 넘게 덮어 접수처·메모 자리를 누르면 저장 버튼이 눌리던 문제. 글자 크기와 안내 문구는 그대로. */
+@media (max-height: 600px) {
+  .ff-screen .ff-alert { position: static; }
+  .phone-layout #ff-form > .ff-save-bar, html.trial.phone-layout #ff-form > .ff-save-bar,
+  :is(.large-text, .field-mode).phone-layout #ff-form > .ff-save-bar { position: static; }
+}
+/* 입력하는 동안에는 저장 막대에서 위 칸과 겹치는 반복 요약(동·날짜·종류) 한 줄만 접는다. 저장 버튼·전달 안 됨 안내는 그대로 */
+html.ff-editing #ff-form > .ff-save-bar .ff-save-summary { display: none; }
+/* 261130 레드팀 RT-004: 일반판 소식 상세에도 목록과 같은 요약(예시 마감일 등)을 제목 아래에 보인다. 게시일은 위 줄에 '게시'로 구분 */
+.news-detail .news-detail-sum { margin: .35rem 0 1rem; color: #2f3a33; font-size: var(--app-copy); font-weight: 600; line-height: 1.55; }
+/* 261130 허간: '기록 저장'이 화면 아래에 따라다니지 않게 한다. 폼 맨 아래까지 내렸을 때 그 자리에 나온다(모든 화면 높이·일반판·체험판·현장 모드 공통) */
+#ff-form > .ff-save-bar, .phone-layout #ff-form > .ff-save-bar, html.trial.phone-layout #ff-form > .ff-save-bar,
+:is(.large-text, .field-mode).phone-layout #ff-form > .ff-save-bar { position: static; }

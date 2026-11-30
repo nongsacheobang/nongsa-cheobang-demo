@@ -56,3 +56,37 @@ html.trial.ins-result-view .rv-cover + .amount.pending { margin: 0; }
 html.trial.ins-result-view .result-card:has(.rv-cover) #cost-lines { margin-top: 16px; padding-top: 0; border-top: 0; }
 html.trial.ins-result-view .result-card:has(.rv-cover) #cost-lines:not([hidden]) { padding-bottom: 16px; }
 @media (min-width: 540px) { html.trial.ins-result-view .rv-cover .bound-figure { font-size: 2.375rem; } }
+
+/* 261130 PRD 3(체험본): 결과 아래 '손해평가 참고 자료(농가 작성)' 진입 카드와 앱 안 전체 화면 보기 · 인쇄(A4) */
+html.trial .rv-report { margin: 16px 0 0; padding: 16px; border: 1px solid #dfe5e1; border-radius: 18px; background: #fff; }
+html.trial .rv-report[hidden] { display: none; }
+html.trial .rv-report h2 { margin: 0; color: #191c1a; font-size: 1rem; font-weight: 800; }
+html.trial .rv-report h2 small { color: #5d6861; font-size: .8125rem; font-weight: 600; }
+html.trial .rv-report p { margin: 6px 0 12px; color: #4a544e; font-size: .875rem; line-height: 1.55; word-break: keep-all; }
+html.trial .rv-report-open { width: 100%; min-height: 52px; border: 1px solid #3f5747; border-radius: 14px; background: #fff; color: #2f4a3a; font: inherit; font-size: 1rem; font-weight: 800; cursor: pointer; }
+html.trial .rv-report-open:focus-visible { outline: 3px solid #4d6e59; outline-offset: 2px; }
+.rp-overlay { position: fixed; inset: 0; z-index: 80; overflow: auto; overscroll-behavior: contain; background: #e9eeea; }
+.rp-overlay[hidden] { display: none; }
+html.rp-open, html.rp-open body { overflow: hidden; }
+.rp-bar { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 56px; padding: 6px 12px; background: #fff; border-bottom: 1px solid #dfe5e1; }
+.rp-back { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 0 8px 0 4px; border: 0; background: none; color: #2f3a33; font: inherit; font-size: .9375rem; font-weight: 700; cursor: pointer; }
+.rp-acts { display: flex; gap: 6px; }
+.rp-btn { min-height: 44px; padding: 0 12px; border: 1px solid #3f5747; border-radius: 12px; background: #3f5747; color: #fff; font: inherit; font-size: .875rem; font-weight: 800; white-space: nowrap; cursor: pointer; }
+.rp-btn + .rp-btn { background: #fff; color: #2f4a3a; }
+.rp-btn:disabled { opacity: .6; }
+.rp-back:focus-visible, .rp-btn:focus-visible { outline: 3px solid #4d6e59; outline-offset: 2px; }
+.rp-help { margin: 10px 16px 0; color: #4a544e; font-size: .8125rem; line-height: 1.5; }
+.rp-status { margin: 4px 16px 0; color: #2f5a3e; font-size: .8125rem; font-weight: 700; }
+.rp-status:empty { display: none; }
+.rp-overlay .rp-paper { margin: 12px auto 24px; box-shadow: 0 2px 12px rgba(20,40,28,.12); }
+@media (max-width: 380px) { .rp-btn { padding: 0 10px; font-size: .8125rem; } .rp-back { font-size: .875rem; } }
+@media print {
+  @page { size: A4; margin: 12mm; }
+  html.rp-open, html.rp-open body { height: auto !important; min-height: 0 !important; overflow: visible !important; background: #fff !important; }
+  html.rp-open body { position: static !important; width: auto !important; max-width: none !important; margin: 0 !important; padding: 0 !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; transform: none !important; }
+  html.rp-open body > :not(#ins-report), html.rp-open::before, html.rp-open::after, html.rp-open body::before, html.rp-open body::after { display: none !important; }
+  html.rp-open #ins-report { position: static !important; inset: auto !important; overflow: visible !important; background: #fff !important; }
+  html.rp-open .rp-bar, html.rp-open .rp-help, html.rp-open .rp-status { display: none !important; }
+  html.rp-open, html.rp-open body, html.rp-open #ins-report, html.rp-open #ins-report * { box-shadow: none !important; contain: none !important; isolation: auto !important; clip-path: none !important; mask: none !important; }   /* 둘째 쪽 왼쪽 위 글자가 잘리던 것(앱 틀의 잘라내기 속성) 제거 */
+  html.rp-open .rp-overlay .rp-paper { max-width: none; margin: 0; box-shadow: none; }
+}
